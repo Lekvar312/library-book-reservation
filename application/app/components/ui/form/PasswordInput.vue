@@ -3,6 +3,7 @@ import eyeIcon from "~/assets/icons/eye.svg";
 
 // Поле пароля (Figma: Form kit → Password Field): кнопка «показати» і шкала надійності
 const {
+  name = "password",
   id,
   label = "Пароль",
   placeholder = "",
@@ -12,7 +13,9 @@ const {
   error,
   showStrength = false,
 } = defineProps<{
-  id: string;
+  /** Ключ поля у state форми (див. FormInput) */
+  name?: string;
+  id?: string;
   label?: string;
   placeholder?: string;
   required?: boolean;
@@ -51,6 +54,7 @@ const hint = computed(() => (showStrength && model.value ? strength.value.label 
   <FormInput
     :id="id"
     v-model="model"
+    :name="name"
     :label="label"
     :type="visible ? 'text' : 'password'"
     :placeholder="placeholder"
@@ -59,13 +63,13 @@ const hint = computed(() => (showStrength && model.value ? strength.value.label 
     :message="hint"
     :error="error"
   >
-    <template #trailing>
+    <template #trailing="{ id: inputId }">
       <button
         type="button"
         class="flex size-8 shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-dark"
         :aria-label="visible ? 'Сховати пароль' : 'Показати пароль'"
         :aria-pressed="visible"
-        :aria-controls="id"
+        :aria-controls="inputId"
         @click="visible = !visible"
       >
         <img :src="eyeIcon" alt="" width="22" height="22" :class="{ 'opacity-50': visible }">

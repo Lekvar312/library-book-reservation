@@ -1,22 +1,13 @@
 <script setup lang="ts">
-// Поле з підписом, підказкою та помилкою (Figma: Form kit → Text Field)
-const {
-  modelValue,
-  placeholder = "",
-  type = "text",
-  id,
-  label,
-  required = false,
-  disabled = false,
-  message,
-  error,
-  autocomplete,
-} = defineProps<{
-  modelValue: string;
+// Поле з підписом, підказкою та помилкою (Figma: Form kit → Text Field).
+// Усередині FormComponent помилку бере з форми за name; явний проп error має пріоритет
+const props = defineProps<{
+  /** Ключ поля у state форми: за ним шукається помилка валідації */
+  name?: string;
+  id?: string;
+  label?: string;
   placeholder?: string;
   type?: string;
-  id: string;
-  label?: string;
   required?: boolean;
   disabled?: boolean;
   /** Підказка під полем */
@@ -26,19 +17,26 @@ const {
   autocomplete?: string;
 }>();
 
-const emit = defineEmits<{
-  (e: "update:modelValue", value: string): void;
-}>();
+const model = defineModel<string>({ default: "" });
 
 const slots = useSlots();
-const hasTrailing = computed(() => Boolean(slots.trailing) || Boolean(error));
-const describedBy = computed(() => (error ? `${id}-error` : message ? `${id}-hint` : undefined));
+const fallbackId = useId();
+const inputId = computed(() => props.id ?? (props.name ? `field-${props.name}-${fallbackId}` : fallbackId));
+const error = useFieldError(
+  () => props.name,
+  () => props.error,
+);
+
+const hasTrailing = computed(() => Boolean(slots.trailing) || Boolean(error.value));
+const describedBy = computed(() =>
+  error.value ? `${inputId.value}-error` : props.message ? `${inputId.value}-hint` : undefined,
+);
 </script>
 <template>
   <div class="flex flex-col gap-2">
     <label
       v-if="label"
-      :for="id"
+      :for="inputId"
       class="text-label-mono cursor-pointer"
       :class="disabled ? 'text-muted' : 'text-dark'"
     >
@@ -47,20 +45,20 @@ const describedBy = computed(() => (error ? `${id}-error` : message ? `${id}-hin
 
     <div class="relative">
       <BaseInput
-        :id="id"
+        :id="inputId"
+        v-model="model"
+        :name="name"
         :required="required"
         :disabled="disabled"
         :invalid="Boolean(error)"
-        :model-value="modelValue"
         :placeholder="placeholder"
         :type="type"
         :autocomplete="autocomplete"
         :aria-describedby="describedBy"
         :class="{ 'pr-14': hasTrailing && !slots.trailing, 'pr-24': slots.trailing && error, 'pr-[52px]': slots.trailing && !error }"
-        @update:model-value="emit('update:modelValue', $event)"
       />
       <div v-if="hasTrailing" class="absolute inset-y-0 right-[18px] flex items-center gap-2.5">
-        <slot name="trailing" />
+        <slot :id="inputId" name="trailing" />
         <span
           v-if="error"
           aria-hidden="true"
@@ -71,7 +69,7 @@ const describedBy = computed(() => (error ? `${id}-error` : message ? `${id}-hin
 
     <slot name="below" />
 
-    <p v-if="error" :id="`${id}-error`" class="text-sm leading-[1.4] font-bold text-dark">{{ error }}</p>
-    <p v-else-if="message" :id="`${id}-hint`" class="text-sm leading-[1.4] font-medium text-muted">{{ message }}</p>
+    <p v-if="error" :id="`${inputId}-error`" class="text-sm leading-[1.4] font-bold text-dark">{{ error }}</p>
+    <p v-else-if="message" :id="`${inputId}-hint`" class="text-sm leading-[1.4] font-medium text-muted">{{ message }}</p>
   </div>
 </template>

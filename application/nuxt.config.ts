@@ -2,7 +2,7 @@
 
 export default defineNuxtConfig({
   // Nuxt UI сам підключає Tailwind CSS v4, окремий vite-плагін не потрібен
-  modules: ['@nuxt/eslint', '@nuxt/ui', 'nuxt-auth-utils'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', 'nuxt-auth-utils', '@pinia/nuxt'],
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
   css: ['~/assets/theme.css'],
