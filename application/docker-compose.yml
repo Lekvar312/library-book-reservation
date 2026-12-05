@@ -1,0 +1,57 @@
+# Повний запуск:      docker compose up --build   → http://localhost:3000
+# Лише БД для dev:    docker compose up -d db
+
+# Змінні застосунку, спільні для migrate і app
+x-app-env: &app-env
+  NUXT_DATABASE_URL: postgres://${POSTGRES_USER:-library}:${POSTGRES_PASSWORD:-library}@db:5432/${POSTGRES_DB:-library}
+  NUXT_APP_SECRET: ${NUXT_APP_SECRET:?Задайте NUXT_APP_SECRET у .env (мінімум 32 символи)}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-library}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-library}
+      POSTGRES_DB: ${POSTGRES_DB:-library}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Застосовує міграції та тестові дані і завершується
+  migrate:
+    build:
+      context: .
+      target: source
+    command: sh -c "npm run db:migrate && npm run db:seed"
+    environment:
+      <<: *app-env
+      # Облікові дані службових акаунтів потрібні лише seed, тому не передаються в app
+      SEED_LIBRARIAN_EMAIL: ${SEED_LIBRARIAN_EMAIL:?Задайте SEED_LIBRARIAN_EMAIL у .env (email бібліотекаря)}
+      SEED_LIBRARIAN_PASSWORD: ${SEED_LIBRARIAN_PASSWORD:?Задайте SEED_LIBRARIAN_PASSWORD у .env (пароль бібліотекаря)}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:?Задайте SEED_ADMIN_EMAIL у .env (email адміністратора)}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Задайте SEED_ADMIN_PASSWORD у .env (пароль адміністратора)}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runtime
+    restart: unless-stopped
+    environment: *app-env
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

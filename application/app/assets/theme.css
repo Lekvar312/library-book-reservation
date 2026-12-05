@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@nuxt/ui";
 
 @font-face {
   font-family: "Onest";
@@ -19,12 +20,39 @@
 @theme {
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Unbounded", ui-sans-serif, system-ui, sans-serif;
+  /* Label/Mono з макета. JetBrains Mono поки не підключений — працює системний моноширинний */
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-dark: #111111;
+  /* Кольори дизайн-системи «Необруталізм» (Figma: color/*) */
+  --color-dark: #111111; /* color/ink */
   --color-yellow: #ffd23f;
+  --color-pink: #ff6fb5;
+  --color-green: #3ddc97;
+  --color-lilac: #b69cff;
+  --color-orange: #ff7a3d;
   --color-muted: #5c5650;
-  --color-primary-background: #fff4e0;
+  --color-primary-background: #fff4e0; /* color/paper */
+
+  /* Brutal/Shadow 4 і Brutal/Shadow 6 */
   --shadow-primary-shadow: 4px 4px 0px 0px var(--color-dark);
+  --shadow-brutal-6: 6px 6px 0px 0px var(--color-dark);
+}
+
+/* Типографіка з макета */
+@utility text-label-mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@utility text-button {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 @utility main-container {
@@ -33,6 +61,23 @@
   padding-inline: 24px;
 }
 
-html {
+/* Tailwind v4 прибрав cursor: pointer з кнопок у своєму reset — повертаємо для всіх активних кнопок.
+   Неактивні кнопки отримують cursor-not-allowed у самих компонентах */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+/* Узгодження з Nuxt UI: його утиліта text-muted має брати колір нашої теми */
+:root {
+  --ui-text-muted: var(--color-muted);
+}
+
+/* Фон публічного сайту на body, щоб базовий фон Nuxt UI (білий) його не перекривав.
+   Адмінка задає власний фон у layouts/admin.vue */
+html,
+body {
   background-color: var(--color-primary-background);
 }

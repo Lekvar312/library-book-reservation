@@ -1,35 +1,44 @@
 <script setup lang="ts">
+// Текстове поле (Figma: Form kit → Text Field). Стани: default, focus, error, disabled
 const {
   modelValue,
-  placeholder = "",
-  type = "text",
+  placeholder = '',
+  type = 'text',
   id,
   required = false,
+  disabled = false,
+  invalid = false,
 } = defineProps<{
-  modelValue: string;
-  placeholder?: string;
-  type?: string;
-  id: string;
-  required?: boolean;
-}>();
+  modelValue: string
+  placeholder?: string
+  type?: string
+  id: string
+  required?: boolean
+  disabled?: boolean
+  invalid?: boolean
+}>()
 
 const emit = defineEmits<{
-  (e: "update:modelValue", value: string): void;
-}>();
+  (e: 'update:modelValue', value: string): void
+}>()
 
-const updateModelValue = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  emit("update:modelValue", target.value);
-};
+function onInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  emit('update:modelValue', input.value)
+}
 </script>
+
 <template>
   <input
     :id="id"
     :required="required"
+    :disabled="disabled"
     :value="modelValue"
     :placeholder="placeholder"
     :type="type"
-    @input="updateModelValue"
-    class="py-4 px-[18px] text-xl text-dark font-medium border-[3px] rounded-xl w-full max-w-[320px] focus:outline-none focus:bg-yellow focus:shadow-primary-shadow"
-  />
+    :aria-invalid="invalid || undefined"
+    class="w-full px-[18px] py-4 text-xl leading-[1.45] font-medium text-dark transition-[background-color,box-shadow] placeholder:text-muted focus:shadow-primary-shadow focus:outline-none"
+    :class="[BRUTAL_BORDER, BRUTAL_DISABLED, invalid ? 'bg-pink' : 'bg-white focus:bg-yellow']"
+    @input="onInput"
+  >
 </template>

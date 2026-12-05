@@ -7,19 +7,40 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "nuxt typecheck",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx server/db/seed.ts"
   },
   "dependencies": {
-    "@nuxt/eslint": "^1.17.0",
-    "@nuxtjs/tailwindcss": "^6.14.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "eslint": "^10.14.0",
+    "@iconify-json/lucide": "^1.2.164",
+    "@node-rs/argon2": "^2.2.2",
+    "@nuxt/ui": "^4.13.1",
+    "@pinia/nuxt": "^1.0.3",
+    "drizzle-orm": "^0.45.4",
     "nuxt": "^4.6.0",
+    "nuxt-auth-utils": "^0.6.2",
+    "pg": "^8.23.1",
+    "pinia": "^4.1.0",
     "tailwindcss": "^4.3.3",
     "vue": "^3.5.43",
-    "vue-router": "^5.3.1"
+    "vue-router": "^5.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "@nuxt/eslint": "^1.17.0",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.16.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.4.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
