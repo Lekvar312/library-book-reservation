@@ -9,8 +9,8 @@ const {
   message,
 } = defineProps<{
   modelValue: string;
-  placeholder: string;
-  type: string;
+  placeholder?: string;
+  type?: string;
   id: string;
   label?: string;
   required?: boolean;

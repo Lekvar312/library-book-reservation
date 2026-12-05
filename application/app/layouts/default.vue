@@ -1,7 +1,9 @@
 <script setup lang="ts"></script>
 <template>
-  <BaseHeader />
-  <main>
-    <NuxtPage />
-  </main>
+  <div>
+    <BaseHeader />
+    <main>
+      <slot />
+    </main>
+  </div>
 </template>
