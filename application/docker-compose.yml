@@ -27,7 +27,7 @@ services:
     command: sh -c "npm run db:migrate && npm run db:seed"
     environment: &app-env
       NUXT_DATABASE_URL: postgres://${POSTGRES_USER:-library}:${POSTGRES_PASSWORD:-library}@db:5432/${POSTGRES_DB:-library}
-      NUXT_SESSION_PASSWORD: ${NUXT_SESSION_PASSWORD:?Задайте NUXT_SESSION_PASSWORD у .env (мінімум 32 символи)}
+      NUXT_APP_SECRET: ${NUXT_APP_SECRET:?Задайте NUXT_APP_SECRET у .env (мінімум 32 символи)}
       SEED_LIBRARIAN_EMAIL: ${SEED_LIBRARIAN_EMAIL:-}
       SEED_LIBRARIAN_PASSWORD: ${SEED_LIBRARIAN_PASSWORD:-}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}

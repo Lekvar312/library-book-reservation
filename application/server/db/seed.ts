@@ -2,6 +2,7 @@
  * Наповнення БД тестовими даними. Ідемпотентно: повторний запуск нічого не дублює.
  *   npm run db:seed
  */
+import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import pg from 'pg'
 import { hashUserPassword } from '../utils/password'
@@ -48,13 +49,20 @@ async function main() {
     },
   ]
 
+  // Для службових акаунтів джерело істини — .env: якщо акаунт уже є,
+  // оновлюємо пароль, ім'я та роль і знімаємо блокування.
   for (const { password, ...user } of staff) {
-    const inserted = await db
+    const passwordHash = await hashUserPassword(password)
+    const [row] = await db
       .insert(schema.users)
-      .values({ ...user, passwordHash: await hashUserPassword(password) })
-      .onConflictDoNothing({ target: schema.users.email })
-      .returning({ id: schema.users.id })
-    console.log(`${inserted.length ? '+' : '='} ${user.role}: ${user.email}`)
+      .values({ ...user, passwordHash })
+      .onConflictDoUpdate({
+        target: schema.users.email,
+        set: { name: user.name, role: user.role, passwordHash, isBlocked: false },
+      })
+      // xmax = 0 лише для щойно вставленого рядка (не оновленого)
+      .returning({ inserted: sql<boolean>`(xmax = 0)` })
+    console.log(`${row?.inserted ? '+ створено' : '~ оновлено'} ${user.role}: ${user.email}`)
   }
 
   const insertedBooks = await db
