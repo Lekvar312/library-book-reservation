@@ -3,35 +3,52 @@
 // Усередині FormComponent помилку бере з форми за name; явний проп error має пріоритет
 const props = defineProps<{
   /** Ключ поля у state форми: за ним шукається помилка валідації */
-  name?: string;
-  id?: string;
-  label?: string;
-  placeholder?: string;
-  type?: string;
-  required?: boolean;
-  disabled?: boolean;
+  name?: string
+  id?: string
+  label?: string
+  placeholder?: string
+  type?: string
+  required?: boolean
+  disabled?: boolean
   /** Підказка під полем */
-  message?: string;
+  message?: string
   /** Текст помилки: вмикає стан Error */
-  error?: string;
-  autocomplete?: string;
-}>();
+  error?: string
+  autocomplete?: string
+}>()
 
-const model = defineModel<string>({ default: "" });
+const model = defineModel<string>({ default: '' })
 
-const slots = useSlots();
-const fallbackId = useId();
-const inputId = computed(() => props.id ?? (props.name ? `field-${props.name}-${fallbackId}` : fallbackId));
+const slots = useSlots()
+const fallbackId = useId()
+const inputId = computed(() => props.id ?? (props.name ? `field-${props.name}-${fallbackId}` : fallbackId))
+const errorId = computed(() => `${inputId.value}-error`)
+const hintId = computed(() => `${inputId.value}-hint`)
 const error = useFieldError(
   () => props.name,
   () => props.error,
-);
+)
 
-const hasTrailing = computed(() => Boolean(slots.trailing) || Boolean(error.value));
+const hasTrailingSlot = computed(() => Boolean(slots.trailing))
+const hasTrailing = computed(() => hasTrailingSlot.value || Boolean(error.value))
+
+/** Правий відступ поля, щоб текст не заходив під іконки праворуч */
+const TRAILING_PADDING = {
+  errorIconOnly: 'pr-14',
+  slotOnly: 'pr-[52px]',
+  slotAndErrorIcon: 'pr-24',
+} as const
+
+const trailingPaddingClass = computed(() => {
+  if (!hasTrailing.value) return undefined
+  if (!hasTrailingSlot.value) return TRAILING_PADDING.errorIconOnly
+  return error.value ? TRAILING_PADDING.slotAndErrorIcon : TRAILING_PADDING.slotOnly
+})
 const describedBy = computed(() =>
-  error.value ? `${inputId.value}-error` : props.message ? `${inputId.value}-hint` : undefined,
-);
+  error.value ? errorId.value : props.message ? hintId.value : undefined,
+)
 </script>
+
 <template>
   <div class="flex flex-col gap-2">
     <label
@@ -40,7 +57,10 @@ const describedBy = computed(() =>
       class="text-label-mono cursor-pointer"
       :class="disabled ? 'text-muted' : 'text-dark'"
     >
-      {{ label }}<span v-if="required" aria-hidden="true"> *</span>
+      {{ label }}<span
+        v-if="required"
+        aria-hidden="true"
+      > *</span>
     </label>
 
     <div class="relative">
@@ -55,10 +75,16 @@ const describedBy = computed(() =>
         :type="type"
         :autocomplete="autocomplete"
         :aria-describedby="describedBy"
-        :class="{ 'pr-14': hasTrailing && !slots.trailing, 'pr-24': slots.trailing && error, 'pr-[52px]': slots.trailing && !error }"
+        :class="trailingPaddingClass"
       />
-      <div v-if="hasTrailing" class="absolute inset-y-0 right-[18px] flex items-center gap-2.5">
-        <slot :id="inputId" name="trailing" />
+      <div
+        v-if="hasTrailing"
+        class="absolute inset-y-0 right-[18px] flex items-center gap-2.5"
+      >
+        <slot
+          :id="inputId"
+          name="trailing"
+        />
         <span
           v-if="error"
           aria-hidden="true"
@@ -69,7 +95,19 @@ const describedBy = computed(() =>
 
     <slot name="below" />
 
-    <p v-if="error" :id="`${inputId}-error`" class="text-sm leading-[1.4] font-bold text-dark">{{ error }}</p>
-    <p v-else-if="message" :id="`${inputId}-hint`" class="text-sm leading-[1.4] font-medium text-muted">{{ message }}</p>
+    <p
+      v-if="error"
+      :id="errorId"
+      class="text-sm leading-[1.4] font-bold text-dark"
+    >
+      {{ error }}
+    </p>
+    <p
+      v-else-if="message"
+      :id="hintId"
+      class="text-sm leading-[1.4] font-medium text-muted"
+    >
+      {{ message }}
+    </p>
   </div>
 </template>

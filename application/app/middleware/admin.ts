@@ -1,12 +1,13 @@
-// Клієнтський захист сторінок адмінки. Сервер окремо перевіряє права в server/middleware/admin.ts
+// Клієнтський захист сторінок адмінки (лише для зручності: показати вхід або сторінку 403).
+// Справжню перевірку прав робить сервер у server/middleware/02.admin-access.ts
 export default defineNuxtRouteMiddleware((to) => {
   const { loggedIn, user } = useUserSession()
 
   if (!loggedIn.value) {
-    return navigateTo({ path: '/', query: { auth: 'login', redirect: to.fullPath } })
+    return navigateTo(getLoginRoute(to.fullPath))
   }
 
-  if (user.value?.role !== 'admin') {
-    return abortNavigation(createError({ statusCode: 403, statusMessage: 'Доступ заборонено' }))
+  if (user.value?.role !== ROLE.ADMIN) {
+    return abortNavigation(createError({ statusCode: HTTP_STATUS.FORBIDDEN, statusMessage: 'Доступ заборонено' }))
   }
 })

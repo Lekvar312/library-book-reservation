@@ -1,32 +1,46 @@
 import { eq } from 'drizzle-orm'
 import type { H3Event } from 'h3'
-import { users, type User as DbUser, type UserRole } from '../db/schema'
+import type { User as SessionUser } from '#auth-utils'
+import type { UserRole } from '#shared/utils/roles'
+import { users, type User as DbUser } from '../db/schema'
 
 /** Дані користувача, які кладемо в сесію (без хешу пароля та службових полів). */
-export function toSessionUser(user: DbUser) {
+export function toSessionUser(user: DbUser): SessionUser {
   return { id: user.id, name: user.name, email: user.email, role: user.role }
+}
+
+/**
+ * Створює нову сесію для користувача після входу чи реєстрації.
+ * replaceUserSession (а не setUserSession), щоб дані попередньої сесії не змішувалися з новою.
+ */
+export async function startUserSession(event: H3Event, user: DbUser): Promise<SessionUser> {
+  const sessionUser = toSessionUser(user)
+  await replaceUserSession(event, { user: sessionUser, loggedInAt: Date.now() })
+  return sessionUser
 }
 
 /**
  * NFR-05: перевірка прав на сервері.
  * Роль і блокування перечитуються з БД, бо cookie могла бути видана до того,
  * як адміністратор змінив роль або заблокував користувача.
+ * Без переданих ролей перевіряє лише, що користувач увійшов і не заблокований.
  */
-export async function requireRole(event: H3Event, ...roles: UserRole[]): Promise<DbUser> {
+export async function requireRole(event: H3Event, ...allowedRoles: UserRole[]): Promise<DbUser> {
   const session = await requireUserSession(event, {
-    statusCode: 401,
-    message: 'Потрібно увійти в систему',
+    statusCode: HTTP_STATUS.UNAUTHORIZED,
+    message: ERROR_MESSAGES.AUTH_REQUIRED,
   })
 
   const [user] = await useDb().select().from(users).where(eq(users.id, session.user.id)).limit(1)
 
   if (!user || user.isBlocked) {
     await clearUserSession(event)
-    throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: 'Потрібно увійти в систему' })
+    throw unauthorizedError()
   }
 
-  if (roles.length && !roles.includes(user.role)) {
-    throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: 'Недостатньо прав доступу' })
+  const isRoleRestricted = allowedRoles.length > 0
+  if (isRoleRestricted && !allowedRoles.includes(user.role)) {
+    throw forbiddenError()
   }
 
   return user

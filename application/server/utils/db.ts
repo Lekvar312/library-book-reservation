@@ -1,5 +1,6 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import pg from 'pg'
+import { DATABASE_URL_ENV } from '../db/env'
 import * as schema from '../db/schema'
 
 let instance: NodePgDatabase<typeof schema> | undefined
@@ -9,7 +10,7 @@ export function useDb() {
   if (!instance) {
     const { databaseUrl } = useRuntimeConfig()
     if (!databaseUrl) {
-      throw new Error('NUXT_DATABASE_URL не задано')
+      throw new Error(`${DATABASE_URL_ENV} не задано`)
     }
     const pool = new pg.Pool({ connectionString: databaseUrl })
     instance = drizzle(pool, { schema })

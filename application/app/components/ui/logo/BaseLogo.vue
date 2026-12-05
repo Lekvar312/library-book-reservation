@@ -1,10 +1,14 @@
 <template>
-  <NuxtLink to="/" class="flex items-center gap-2.5">
-    <p
-      class="font-display font-black text-lg leading-[1.25] uppercase border-[3px] rounded-xl size-11 flex items-center justify-center shrink-0 shadow-primary-shadow bg-[#FF6FB5]"
+  <NuxtLink
+    :to="PAGE_ROUTES.HOME"
+    class="flex items-center gap-2.5"
+  >
+    <span
+      aria-hidden="true"
+      class="flex size-11 shrink-0 items-center justify-center rounded-xl border-3 bg-pink font-display text-lg leading-[1.25] font-black uppercase shadow-primary-shadow"
     >
-      K
-    </p>
-    <p class="font-display font-black text-lg leading-[1.25] uppercase">Книжкомат</p>
+      {{ APP_NAME.charAt(0) }}
+    </span>
+    <span class="font-display text-lg leading-[1.25] font-black uppercase">{{ APP_NAME }}</span>
   </NuxtLink>
 </template>

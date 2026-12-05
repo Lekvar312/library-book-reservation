@@ -1,36 +1,53 @@
 <script setup lang="ts">
-import type { NavigationMenuItem } from "@nuxt/ui";
+import type { NavigationMenuItem } from '@nuxt/ui'
 
-const { user, clear } = useUserSession();
+const { user } = useUserSession()
+const logout = useLogout()
+
+const ADMIN_PANEL_TITLE = 'Адмін-панель'
 
 const mainLinks: NavigationMenuItem[] = [
-  { label: "Огляд", icon: "i-lucide-layout-dashboard", to: "/admin", exact: true },
-];
+  { label: 'Огляд', icon: 'i-lucide-layout-dashboard', to: PAGE_ROUTES.ADMIN, exact: true },
+]
 
 const bottomLinks: NavigationMenuItem[] = [
-  { label: "На сайт", icon: "i-lucide-arrow-left", to: "/" },
-];
+  { label: 'На сайт', icon: 'i-lucide-arrow-left', to: PAGE_ROUTES.HOME },
+]
 
-async function logout() {
-  await clear();
-  await navigateTo("/");
-}
-
-useHead({ titleTemplate: (title) => (title ? `${title} · Адмін-панель` : "Адмін-панель") });
+useHead({ titleTemplate: title => (title ? `${title} · ${ADMIN_PANEL_TITLE}` : ADMIN_PANEL_TITLE) })
 </script>
+
 <template>
   <UDashboardGroup class="bg-default">
-    <UDashboardSidebar collapsible :ui="{ footer: 'border-t border-default' }">
+    <UDashboardSidebar
+      collapsible
+      :ui="{ footer: 'border-t border-default' }"
+    >
       <template #header="{ collapsed }">
-        <NuxtLink to="/admin" class="flex items-center gap-2 font-display font-black uppercase text-highlighted">
-          <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-inverted">К</span>
-          <span v-if="!collapsed">Книжкомат</span>
+        <NuxtLink
+          :to="PAGE_ROUTES.ADMIN"
+          class="flex items-center gap-2 font-display font-black uppercase text-highlighted"
+        >
+          <span
+            aria-hidden="true"
+            class="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-inverted"
+          >{{ APP_NAME.charAt(0) }}</span>
+          <span v-if="!collapsed">{{ APP_NAME }}</span>
         </NuxtLink>
       </template>
 
       <template #default="{ collapsed }">
-        <UNavigationMenu :collapsed="collapsed" :items="mainLinks" orientation="vertical" />
-        <UNavigationMenu :collapsed="collapsed" :items="bottomLinks" orientation="vertical" class="mt-auto" />
+        <UNavigationMenu
+          :collapsed="collapsed"
+          :items="mainLinks"
+          orientation="vertical"
+        />
+        <UNavigationMenu
+          :collapsed="collapsed"
+          :items="bottomLinks"
+          orientation="vertical"
+          class="mt-auto"
+        />
       </template>
 
       <template #footer="{ collapsed }">
@@ -46,7 +63,7 @@ useHead({ titleTemplate: (title) => (title ? `${title} · Адмін-панел�
             icon="i-lucide-log-out"
             color="neutral"
             variant="ghost"
-            :aria-label="'Вийти'"
+            aria-label="Вийти"
             @click="logout"
           />
         </div>
