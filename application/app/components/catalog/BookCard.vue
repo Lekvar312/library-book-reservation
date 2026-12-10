@@ -10,28 +10,9 @@ const emit = defineEmits<{
   (e: 'reserve', book: CatalogBook): void
 }>()
 
-/** Кольори обкладинки без фото. Повні назви класів — щоб Tailwind їх побачив */
-const COVER_BACKGROUNDS = ['bg-yellow', 'bg-pink', 'bg-green', 'bg-lilac', 'bg-orange'] as const
-/** № 042: номер книги завжди з трьох цифр, як у макеті */
-const NUMBER_DIGITS = 3
-
-// Колір за id: та сама книга завжди має той самий колір, сусідні — різні
-const coverBackground = computed(() => COVER_BACKGROUNDS[book.id % COVER_BACKGROUNDS.length])
-const bookNumber = computed(() => `№ ${String(book.id).padStart(NUMBER_DIGITS, '0')}`)
-
-const coverSrc = computed(() => (book.coverImage ? coverImageUrl(book.coverImage) : null))
-
-// Фото не завантажилось (файл зник із тому) — показуємо кольорову обкладинку замість значка зламаного зображення
-const coverFailed = ref(false)
-watch(coverSrc, () => {
-  coverFailed.value = false
-})
-const showPhoto = computed(() => coverSrc.value !== null && !coverFailed.value)
+const { coverBackground, bookNumber, coverSrc, showPhoto, onCoverError } = useBookCover(() => book)
 
 const isAvailable = computed(() => book.availableCopies > 0)
-
-/** Пілюлі «жанр» і «наявність»: моноширинний текст у заокругленій рамці */
-const PILL = 'text-label-mono rounded-full border-2 border-dark px-3.5 py-2'
 </script>
 
 <template>
@@ -47,7 +28,7 @@ const PILL = 'text-label-mono rounded-full border-2 border-dark px-3.5 py-2'
         loading="lazy"
         decoding="async"
         class="absolute inset-0 size-full object-cover"
-        @error="coverFailed = true"
+        @error="onCoverError"
       >
 
       <!-- relative — щоб верхній рядок був над фото -->
@@ -55,7 +36,7 @@ const PILL = 'text-label-mono rounded-full border-2 border-dark px-3.5 py-2'
         <span
           v-if="book.genre"
           class="min-w-0 truncate bg-white"
-          :class="PILL"
+          :class="MONO_PILL"
         >
           {{ book.genre }}
         </span>
@@ -98,7 +79,7 @@ const PILL = 'text-label-mono rounded-full border-2 border-dark px-3.5 py-2'
       <div class="mt-auto flex flex-col gap-5 pt-4">
         <p
           class="self-start"
-          :class="[PILL, isAvailable ? 'bg-green' : 'bg-pink']"
+          :class="[MONO_PILL, isAvailable ? 'bg-green' : 'bg-pink']"
         >
           <template v-if="isAvailable">
             Доступно · {{ book.availableCopies }}

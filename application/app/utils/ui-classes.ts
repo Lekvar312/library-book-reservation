@@ -19,3 +19,6 @@ export const CONTROL_SIZE_CLASSES: Record<ControlSize, string> = {
 /** Неактивний стан: пунктирна рамка, приглушені кольори. */
 export const BRUTAL_DISABLED
   = 'disabled:cursor-not-allowed disabled:border-dashed disabled:border-muted disabled:bg-primary-background disabled:text-muted'
+
+/** Пілюля-мітка (жанр, наявність книги): моноширинний текст у заокругленій рамці. */
+export const MONO_PILL = 'text-label-mono rounded-full border-2 border-dark px-3.5 py-2'

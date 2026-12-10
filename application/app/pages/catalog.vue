@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Каталог книг (FR-06, FR-08): сітка карток, пошук за назвою та автором, сортування, нескінченний скрол.
+// Каталог книг (FR-06, FR-08): сітка карток або список, пошук за назвою та автором, сортування, нескінченний скрол.
 // Першу порцію вантажить useApi (рендериться на сервері), наступні — loadMore, коли маркер під списком з'являється у вікні
 useHead({ title: 'Каталог' })
 
@@ -12,6 +12,22 @@ const LOAD_MORE_ERROR_FALLBACK = 'Перевірте з’єднання і сп
 const SEARCH_INPUT_ID = 'catalog-search'
 
 const SORT_OPTIONS = CATALOG_SORTS.map(value => ({ value, label: CATALOG_SORT_LABELS[value] }))
+
+/** Вигляд каталогу: сітка карток або компактний список рядків */
+const CATALOG_VIEWS = ['grid', 'list'] as const
+type CatalogView = (typeof CATALOG_VIEWS)[number]
+const DEFAULT_CATALOG_VIEW: CatalogView = 'grid'
+const VIEW_OPTIONS = [
+  { value: 'grid', label: 'Сітка', icon: 'i-lucide-layout-grid' },
+  { value: 'list', label: 'Список', icon: 'i-lucide-list' },
+] as const satisfies readonly { value: CatalogView, label: string, icon: string }[]
+/** Класи списку книг для кожного вигляду. Повні назви — щоб Tailwind їх побачив */
+const VIEW_LIST_CLASSES: Record<CatalogView, string> = {
+  grid: 'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+  list: 'flex flex-col gap-4',
+}
+const VIEW_COOKIE = 'catalog-view'
+const VIEW_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
 const { $api } = useNuxtApp()
 const route = useRoute()
@@ -27,6 +43,17 @@ const sort = computed<CatalogSort>({
   get: () => parseCatalogSort(route.query.sort),
   set: (value) => {
     router.replace({ query: { ...route.query, sort: value === DEFAULT_CATALOG_SORT ? undefined : value } })
+  },
+})
+
+// Вигляд — особисте налаштування, а не частина посилання, тож живе в cookie, а не в адресі.
+// Cookie (не localStorage) читається й на сервері: сторінка одразу рендериться у вибраному вигляді, без стрибка.
+// Невідоме значення в cookie вважаємо виглядом за замовчуванням
+const viewCookie = useCookie<string>(VIEW_COOKIE, { maxAge: VIEW_COOKIE_MAX_AGE, sameSite: 'lax' })
+const view = computed<CatalogView>({
+  get: () => CATALOG_VIEWS.find(value => value === viewCookie.value) ?? DEFAULT_CATALOG_VIEW,
+  set: (value) => {
+    viewCookie.value = value
   },
 })
 
@@ -138,7 +165,7 @@ function onReserve(book: CatalogBook) {
         </p>
       </div>
 
-      <div class="flex w-full flex-col gap-3 sm:flex-row md:max-w-xl">
+      <div class="flex w-full flex-col gap-3 sm:flex-row md:max-w-2xl">
         <div
           role="search"
           class="min-w-0 flex-1"
@@ -158,14 +185,25 @@ function onReserve(book: CatalogBook) {
           />
         </div>
 
-        <BaseDropdown
-          v-model="sort"
-          :options="SORT_OPTIONS"
-          label="Сортування"
-          hide-label
-          size="md"
-          class="sm:w-64"
-        />
+        <div class="flex gap-3">
+          <BaseDropdown
+            v-model="sort"
+            :options="SORT_OPTIONS"
+            label="Сортування"
+            hide-label
+            size="md"
+            class="min-w-0 flex-1 sm:w-64 sm:flex-none"
+          />
+
+          <SegmentedControl
+            v-model="view"
+            :options="VIEW_OPTIONS"
+            aria-label="Вигляд каталогу"
+            size="md"
+            icon-only
+            class="shrink-0"
+          />
+        </div>
       </div>
     </div>
 
@@ -186,15 +224,21 @@ function onReserve(book: CatalogBook) {
 
       <template v-else>
         <ul
-          class="grid grid-cols-1 gap-6 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-          :class="{ 'opacity-60': isFirstPageLoading }"
+          class="transition-opacity"
+          :class="[VIEW_LIST_CLASSES[view], { 'opacity-60': isFirstPageLoading }]"
           :aria-busy="isFirstPageLoading || loadingMore"
         >
           <li
             v-for="book in books"
             :key="book.id"
           >
+            <BookRow
+              v-if="view === 'list'"
+              :book="book"
+              @reserve="onReserve"
+            />
             <BookCard
+              v-else
               :book="book"
               @reserve="onReserve"
             />

@@ -1,9 +1,14 @@
 <script setup lang="ts" generic="T extends string">
-// Перемикач-сегменти (Figma: Form kit → Segmented Control). Семантика radiogroup з навігацією стрілками
-const { options, label, ariaLabel } = defineProps<{
-  options: readonly { value: T, label: string }[]
+// Перемикач-сегменти (Figma: Form kit → Segmented Control). Семантика radiogroup з навігацією стрілками.
+// Сегмент може мати іконку; з iconOnly підпис сегмента лишається для читачів екрана й у підказці
+const { options, label, ariaLabel, size = 'lg', iconOnly = false } = defineProps<{
+  options: readonly { value: T, label: string, icon?: string }[]
   label?: string
   ariaLabel?: string
+  /** md — поруч із полями розміру md (висота 50px), lg — у формах і модалках */
+  size?: ControlSize
+  /** Лише іконки: квадратні сегменти, підпис — aria-label і title */
+  iconOnly?: boolean
 }>()
 
 const model = defineModel<T>({ required: true })
@@ -11,6 +16,16 @@ const labelId = useId()
 const buttons = useTemplateRef<HTMLButtonElement[]>('buttons')
 
 /** Стрілки перемикають на сусідній сегмент (по колу), як у нативній групі radio */
+/** Відступи сегмента. Висота сегментів однакова з текстом і без: іконка — 24px, як рядок тексту */
+const SEGMENT_PADDING: Record<ControlSize, string> = {
+  md: 'px-3 py-1.5',
+  lg: 'px-[18px] py-2.5',
+}
+const ICON_SEGMENT_PADDING: Record<ControlSize, string> = {
+  md: 'p-1.5',
+  lg: 'p-2.5',
+}
+
 const ARROW_KEY_STEP: Partial<Record<string, 1 | -1>> = {
   ArrowRight: 1,
   ArrowDown: 1,
@@ -53,12 +68,24 @@ function onKeydown(event: KeyboardEvent, index: number) {
         role="radio"
         :aria-checked="model === option.value"
         :tabindex="model === option.value ? 0 : -1"
-        class="flex-1 rounded-[10px] px-[18px] py-2.5 leading-[1.5] font-bold whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-3 focus-visible:ring-dark/40"
-        :class="model === option.value ? 'bg-dark text-yellow' : 'text-dark hover:bg-primary-background'"
+        :aria-label="iconOnly ? option.label : undefined"
+        :title="iconOnly ? option.label : undefined"
+        class="flex flex-1 items-center justify-center gap-2 rounded-[10px] leading-[1.5] font-bold whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-3 focus-visible:ring-dark/40"
+        :class="[
+          iconOnly ? ICON_SEGMENT_PADDING[size] : SEGMENT_PADDING[size],
+          model === option.value ? 'bg-dark text-yellow' : 'text-dark hover:bg-primary-background',
+        ]"
         @click="model = option.value"
         @keydown="onKeydown($event, index)"
       >
-        {{ option.label }}
+        <UIcon
+          v-if="option.icon"
+          :name="option.icon"
+          class="size-6 shrink-0"
+        />
+        <template v-if="!iconOnly">
+          {{ option.label }}
+        </template>
       </button>
     </div>
   </div>
