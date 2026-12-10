@@ -34,6 +34,11 @@ export function parseCatalogSort(value: unknown): CatalogSort {
 export const CATALOG_GENRES_MAX = 20
 
 const INVALID_YEAR_MESSAGE = 'Невірний рік видання'
+/**
+ * Верхня межа року у фільтрі: рік із чотирьох цифр, як у полях фільтра.
+ * Без неї завелике число дійшло б до PostgreSQL, і порівняння з колонкою integer впало б із 500
+ */
+const FILTER_YEAR_MAX = 9999
 
 /** Повторюваний query-параметр (?genre=A&genre=B): один параметр приходить рядком, кілька — масивом */
 function toList(value: unknown): unknown[] {
@@ -48,6 +53,7 @@ const filterYear = z.preprocess(
     .number({ error: INVALID_YEAR_MESSAGE })
     .int({ error: INVALID_YEAR_MESSAGE })
     .min(BOOK_LIMITS.yearMin, { error: `Рік видання — не раніше ${BOOK_LIMITS.yearMin}` })
+    .max(FILTER_YEAR_MAX, { error: INVALID_YEAR_MESSAGE })
     .optional(),
 )
 
@@ -154,4 +160,10 @@ export interface CatalogBook {
   coverImage: string | null
   totalCopies: number
   availableCopies: number
+}
+
+/** Книга на її сторінці (FR-07): поля картки, а також ISBN та опис */
+export interface BookDetails extends CatalogBook {
+  isbn: string | null
+  description: string | null
 }

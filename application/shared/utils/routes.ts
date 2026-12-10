@@ -25,6 +25,16 @@ export const API_ROUTES = {
   ADMIN_USERS: `${ADMIN_API_PREFIX}/users`,
 } as const
 
+/** Сторінка книги в каталозі: /catalog/42 */
+export function bookPageRoute(id: number) {
+  return `${PAGE_ROUTES.CATALOG}/${id}` as const
+}
+
+/** Одна книга в публічному API: /api/books/42 */
+export function bookRoute(id: number) {
+  return `${API_ROUTES.BOOKS}/${id}` as const
+}
+
 /** Маршрут однієї книги в адмінці: /api/admin/books/42 */
 export function adminBookRoute(id: number) {
   return `${API_ROUTES.ADMIN_BOOKS}/${id}` as const

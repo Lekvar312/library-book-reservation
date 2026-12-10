@@ -22,3 +22,14 @@ export const BRUTAL_DISABLED
 
 /** Пілюля-мітка (жанр, наявність книги): моноширинний текст у заокругленій рамці. */
 export const MONO_PILL = 'text-label-mono rounded-full border-2 border-dark px-3.5 py-2'
+
+/**
+ * Посилання, розтягнуте на весь найближчий relative-контейнер (картку): клікабельна вся картка,
+ * а читач екрана чує одне посилання з назвою. Кнопки всередині картки — relative z-10, щоб лежали над ним.
+ * Наведення на будь-яку точку картки підкреслює назву. Кільце фокусу — на картці (BOOK_LINK_CARD).
+ */
+export const STRETCHED_LINK
+  = 'underline-offset-4 decoration-3 hover:underline after:absolute after:inset-0 after:content-[\'\'] focus:outline-none'
+
+/** Картка з розтягнутим посиланням: кільце фокусу з клавіатури, як у кнопок. */
+export const BOOK_LINK_CARD = 'has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-dark/30'

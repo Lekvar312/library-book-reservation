@@ -154,23 +154,7 @@ watch([isEndVisible, loadingMore, hasMore], ([visible, loading, more]) => {
   if (visible && !loading && more && !loadMoreError.value) loadMore()
 })
 
-// Резервування (FR-16+) ще не реалізоване: гість іде на вхід, решті — повідомлення.
-// Коли з'явиться API резервувань, тут буде запит на його створення
-const { loggedIn } = useUserSession()
-const authModal = useAuthModal()
-const toast = useToast()
-
-function onReserve(book: CatalogBook) {
-  if (!loggedIn.value) {
-    authModal.open('login', route.fullPath)
-    return
-  }
-  toast.add({
-    title: 'Резервування скоро з’явиться',
-    description: `Книгу «${book.title}» поки не можна зарезервувати онлайн`,
-    icon: 'i-lucide-clock',
-  })
-}
+const onReserve = useReserveBook()
 </script>
 
 <template>

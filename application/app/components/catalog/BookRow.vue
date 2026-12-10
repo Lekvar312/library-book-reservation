@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Книга в каталозі у вигляді рядка списку — компактна альтернатива BookCard.
 // Ліворуч мала обкладинка, далі жанр, назва, автор; праворуч наявність і кнопка резервування.
-// На вузькому екрані наявність і кнопка переходять під назву
+// На вузькому екрані наявність і кнопка переходять під назву.
+// Назва — посилання на сторінку книги, розтягнуте на весь рядок; кнопка резервування лежить над ним
 const { book } = defineProps<{
   book: CatalogBook
 }>()
@@ -16,7 +17,10 @@ const isAvailable = computed(() => book.availableCopies > 0)
 </script>
 
 <template>
-  <article class="flex h-full overflow-hidden rounded-[20px] border-3 border-dark bg-white shadow-brutal-6">
+  <article
+    class="relative flex h-full overflow-hidden rounded-[20px] border-3 border-dark bg-white shadow-brutal-6"
+    :class="BOOK_LINK_CARD"
+  >
     <!-- Обкладинка тягнеться на всю висоту рядка; мінімальна висота — щоб не сплющилась при короткій назві -->
     <div
       class="relative min-h-32 w-24 shrink-0 border-r-3 border-dark sm:min-h-36 sm:w-32"
@@ -48,7 +52,12 @@ const isAvailable = computed(() => book.availableCopies > 0)
           {{ book.genre }}
         </p>
         <h2 class="line-clamp-2 font-display text-xl leading-[1.25] font-bold">
-          {{ book.title }}
+          <NuxtLink
+            :to="bookPageRoute(book.id)"
+            :class="STRETCHED_LINK"
+          >
+            {{ book.title }}
+          </NuxtLink>
         </h2>
         <p class="mt-1 line-clamp-1 text-lg text-muted">
           {{ book.author }}<template v-if="book.year">
@@ -58,21 +67,14 @@ const isAvailable = computed(() => book.availableCopies > 0)
       </div>
 
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center md:shrink-0">
-        <p
+        <BookAvailability
+          :book="book"
           class="self-start whitespace-nowrap sm:self-auto"
-          :class="[MONO_PILL, isAvailable ? 'bg-green' : 'bg-pink']"
-        >
-          <template v-if="isAvailable">
-            Доступно · {{ book.availableCopies }}
-          </template>
-          <template v-else>
-            Немає в наявності
-          </template>
-        </p>
+        />
 
         <BaseCta
           size="sm"
-          class="w-full sm:w-auto"
+          class="relative z-10 w-full sm:w-auto"
           :disabled="!isAvailable"
           :aria-label="`Зарезервувати «${book.title}»`"
           @click="emit('reserve', book)"

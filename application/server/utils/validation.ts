@@ -3,12 +3,16 @@ import { z, type output, type ZodType } from 'zod'
 
 const INVALID_ID_MESSAGE = 'Невірний ідентифікатор'
 
+/** Найбільше значення типу integer у PostgreSQL (serial): більше число БД відхилить помилкою, а не порожнім результатом */
+const PG_INT_MAX = 2_147_483_647
+
 /** Ідентифікатор запису в шляху: /api/admin/books/:id */
 export const idParamsSchema = z.object({
   id: z.coerce
     .number({ error: INVALID_ID_MESSAGE })
     .int({ error: INVALID_ID_MESSAGE })
-    .positive({ error: INVALID_ID_MESSAGE }),
+    .positive({ error: INVALID_ID_MESSAGE })
+    .max(PG_INT_MAX, { error: INVALID_ID_MESSAGE }),
 })
 
 type SafeParseResult<T> = { success: true, data: T } | { success: false, error: z.ZodError }

@@ -68,8 +68,10 @@ function setGenre(genre: string, selected: boolean) {
 
 const fromYearText = ref(formatYear(filters.value.yearFrom))
 const toYearText = ref(formatYear(filters.value.yearTo))
-const debouncedYearFrom = useDebounced(fromYearText, YEAR_DEBOUNCE_MS)
-const debouncedYearTo = useDebounced(toYearText, YEAR_DEBOUNCE_MS)
+// Затримка спільна для обох полів: якщо поля очищено разом (скидання), фільтр отримає обидва значення одночасно.
+// З окремими затримками перше поле оновилося б раніше, і старе значення другого знову потрапило б у фільтр
+const yearTexts = computed(() => ({ from: fromYearText.value, to: toYearText.value }))
+const debouncedYearTexts = useDebounced(yearTexts, YEAR_DEBOUNCE_MS)
 
 function formatYear(year: number | undefined): string {
   return year === undefined ? '' : String(year)
@@ -84,8 +86,8 @@ function parseYearInput(text: string): number | undefined | null {
   return year >= BOOK_LIMITS.yearMin ? year : null
 }
 
-const yearFromInput = computed(() => parseYearInput(debouncedYearFrom.value))
-const yearToInput = computed(() => parseYearInput(debouncedYearTo.value))
+const yearFromInput = computed(() => parseYearInput(debouncedYearTexts.value.from))
+const yearToInput = computed(() => parseYearInput(debouncedYearTexts.value.to))
 
 const yearError = computed(() => {
   const from = yearFromInput.value
