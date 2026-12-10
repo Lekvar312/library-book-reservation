@@ -11,8 +11,11 @@ export const COVER_MAX_BYTES = COVER_MAX_MEGABYTES * BYTES_PER_MEGABYTE
 export const COVER_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export type CoverMimeType = (typeof COVER_MIME_TYPES)[number]
 
-/** Значення accept для поля вибору файлу. */
-export const COVER_ACCEPT = COVER_MIME_TYPES.join(',')
+/** Розширення тих самих форматів: за ними поле вибору пропускає файл, якому браузер не визначив тип. */
+const COVER_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'] as const
+
+/** Значення accept для поля вибору файлу: MIME-типи і розширення. */
+export const COVER_ACCEPT = [...COVER_MIME_TYPES, ...COVER_EXTENSIONS].join(',')
 
 /** Ім'я поля multipart-форми, у якому надходить файл. */
 export const COVER_FORM_FIELD = 'cover'
@@ -27,9 +30,13 @@ function isCoverMimeType(type: string): type is CoverMimeType {
   return (COVER_MIME_TYPES as readonly string[]).includes(type)
 }
 
-/** Перевірка обраного файлу до відправки: текст помилки або null. */
+/**
+ * Перевірка обраного файлу до відправки: текст помилки або null.
+ * Порожній file.type означає, що браузер не знає тип (буває з .webp), а не що файл поганий:
+ * тоді формат перевірить сервер за вмістом файлу.
+ */
 export function validateCoverFile(file: { size: number, type: string }): string | null {
-  if (!isCoverMimeType(file.type)) return COVER_ERRORS.UNSUPPORTED_TYPE
+  if (file.type && !isCoverMimeType(file.type)) return COVER_ERRORS.UNSUPPORTED_TYPE
   if (file.size > COVER_MAX_BYTES) return COVER_ERRORS.TOO_LARGE
   return null
 }

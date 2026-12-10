@@ -12,6 +12,7 @@ export const ERROR_MESSAGES = {
   ISBN_TAKEN: 'Книга з таким ISBN уже є в каталозі',
   BOOK_HAS_ACTIVE_RESERVATIONS: 'Книгу не можна видалити: є активні резервування',
   COVER_NOT_FOUND: 'Обкладинку не знайдено',
+  CONTENT_LENGTH_REQUIRED: 'Не вдалося визначити розмір файлу: запит має містити заголовок Content-Length',
   USER_NOT_FOUND: 'Користувача не знайдено',
   CANNOT_CHANGE_SELF: 'Не можна змінити роль або заблокувати власний обліковий запис',
 } as const

@@ -59,21 +59,44 @@ const copiesHint = computed(() =>
   takenCopies.value > 0 ? `Зарезервовано або видано: ${takenCopies.value}` : undefined,
 )
 
-// Обкладинка: нове фото або відмова від поточного
+// Обкладинка. Для книги з фото адміністратор явно обирає, що з ним зробити, і може передумати до збереження
+/** keep — залишити поточне фото, replace — завантажити інше, remove — прибрати */
+type CoverAction = 'keep' | 'replace' | 'remove'
+
+const coverAction = ref<CoverAction>('keep')
 const coverFile = ref<File | null | undefined>(null)
-const removeCurrentCover = ref(false)
-const coverError = computed(() => (coverFile.value ? validateCoverFile(coverFile.value) : null))
-/** Поточне фото книги, поки його не прибрали і не обрали інше */
-const currentCoverSrc = computed(() =>
-  book?.coverImage && !removeCurrentCover.value ? coverImageUrl(book.coverImage) : null,
+/** Поле вибору відкинуло файл за типом (перетягнули .gif чи .heic): без повідомлення це виглядало б як «нічого не сталося» */
+const coverRejected = ref(false)
+/** Помилка в обраному файлі: з нею фото не надсилаємо */
+const coverFileError = computed(() => (coverFile.value ? validateCoverFile(coverFile.value) : null))
+const coverError = computed(() =>
+  coverFileError.value ?? (coverRejected.value ? COVER_ERRORS.UNSUPPORTED_TYPE : null),
 )
+const currentCoverSrc = computed(() => (book?.coverImage ? coverImageUrl(book.coverImage) : null))
+/** Поле вибору файлу: у книги ще немає фото або його вирішили замінити */
+const showCoverUpload = computed(() => currentCoverSrc.value === null || coverAction.value === 'replace')
+
+function setCoverAction(action: CoverAction) {
+  coverAction.value = action
+  coverFile.value = null
+  coverRejected.value = false
+}
+
+function onCoverSelected(file: File | null | undefined) {
+  coverFile.value = file
+  coverRejected.value = false
+}
+
+function onCoverRejected() {
+  coverFile.value = null
+  coverRejected.value = true
+}
 
 // Кожне відкриття починається з даних поточної книги (або порожньої форми) без старих помилок
 watch(open, (isOpen) => {
   if (!isOpen) return
   Object.assign(state, toFormState(book))
-  coverFile.value = null
-  removeCurrentCover.value = false
+  setCoverAction('keep')
   formError.value = ''
   form.value?.clear()
 })
@@ -87,12 +110,12 @@ function saveBook(data: BookData) {
 /** Завантажує нове фото або прибирає поточне. Повертає текст помилки, якщо не вдалося. */
 async function saveCover(bookId: number): Promise<string | null> {
   try {
-    if (coverFile.value) {
+    if (showCoverUpload.value && coverFile.value) {
       const body = new FormData()
       body.append(COVER_FORM_FIELD, coverFile.value)
       await $api(adminBookCoverRoute(bookId), { method: 'PUT', body })
     }
-    else if (removeCurrentCover.value && book?.coverImage) {
+    else if (coverAction.value === 'remove' && book?.coverImage) {
       await $api(adminBookCoverRoute(bookId), { method: 'DELETE' })
     }
     return null
@@ -103,7 +126,7 @@ async function saveCover(bookId: number): Promise<string | null> {
 }
 
 async function onSubmit(event: FormSubmitEvent<BookData>) {
-  if (coverError.value) return
+  if (coverFileError.value) return
   formError.value = ''
   saving.value = true
   try {
@@ -250,34 +273,83 @@ async function onSubmit(event: FormSubmitEvent<BookData>) {
           class="sm:col-span-2"
         >
           <div
-            v-if="currentCoverSrc"
+            v-if="showCoverUpload"
+            class="flex flex-col items-start gap-2"
+          >
+            <UFileUpload
+              :model-value="coverFile"
+              :accept="COVER_ACCEPT"
+              icon="i-lucide-image-up"
+              label="Перетягніть фото сюди або натисніть, щоб обрати"
+              :description="`JPG, PNG або WebP, до ${COVER_MAX_MEGABYTES} МБ`"
+              :disabled="saving"
+              class="min-h-40 w-full"
+              @update:model-value="onCoverSelected"
+              @reject="onCoverRejected"
+            />
+            <UButton
+              v-if="currentCoverSrc"
+              color="neutral"
+              variant="link"
+              icon="i-lucide-undo-2"
+              :disabled="saving"
+              @click="setCoverAction('keep')"
+            >
+              Залишити поточну обкладинку
+            </UButton>
+          </div>
+
+          <div
+            v-else
             class="flex items-end gap-4"
           >
             <img
-              :src="currentCoverSrc"
+              :src="currentCoverSrc ?? undefined"
               :alt="`Обкладинка книги «${book?.title}»`"
               class="h-40 w-28 rounded-md border border-default object-cover"
+              :class="{ 'opacity-40 grayscale': coverAction === 'remove' }"
             >
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-image-off"
-              :disabled="saving"
-              @click="removeCurrentCover = true"
+            <div
+              v-if="coverAction === 'remove'"
+              class="flex flex-col items-start gap-2"
             >
-              Прибрати або замінити
-            </UButton>
+              <p class="text-sm text-muted">
+                Обкладинку буде прибрано після збереження
+              </p>
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-undo-2"
+                :disabled="saving"
+                @click="setCoverAction('keep')"
+              >
+                Залишити обкладинку
+              </UButton>
+            </div>
+            <div
+              v-else
+              class="flex flex-wrap gap-2"
+            >
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-image-up"
+                :disabled="saving"
+                @click="setCoverAction('replace')"
+              >
+                Замінити
+              </UButton>
+              <UButton
+                color="error"
+                variant="outline"
+                icon="i-lucide-trash-2"
+                :disabled="saving"
+                @click="setCoverAction('remove')"
+              >
+                Прибрати
+              </UButton>
+            </div>
           </div>
-          <UFileUpload
-            v-else
-            v-model="coverFile"
-            :accept="COVER_ACCEPT"
-            icon="i-lucide-image-up"
-            label="Перетягніть фото сюди або натисніть, щоб обрати"
-            :description="`JPG, PNG або WebP, до ${COVER_MAX_MEGABYTES} МБ`"
-            :disabled="saving"
-            class="min-h-40 w-full"
-          />
         </UFormField>
 
         <UFormField
