@@ -1,4 +1,4 @@
-import { asc, count, desc, ilike, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, gt, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm'
 import { books } from '../../db/schema'
 
 /**
@@ -26,12 +26,26 @@ const CATALOG_ORDER: Record<CatalogSort, SQL[]> = {
   'available': [sql`${books.availableCopies} > 0 DESC`, ...TIE_BREAKERS],
 }
 
-/** Публічний каталог (FR-06, FR-08): пагінація, пошук за назвою та автором, сортування. Доступний гостям. */
+type CatalogQuery = CatalogFilters & { q?: string }
+
+/**
+ * Умова вибірки: пошук і фільтри разом (and). Невибраний фільтр нічого не обмежує.
+ * Книги без року не проходять фільтр за роком: користувач обрав діапазон, а рік такої книги невідомий
+ */
+function catalogWhere({ q, genre, yearFrom, yearTo, available }: CatalogQuery): SQL | undefined {
+  return and(
+    q ? or(ilike(books.title, containsPattern(q)), ilike(books.author, containsPattern(q))) : undefined,
+    genre.length > 0 ? inArray(books.genre, genre) : undefined,
+    yearFrom === undefined ? undefined : gte(books.year, yearFrom),
+    yearTo === undefined ? undefined : lte(books.year, yearTo),
+    available ? gt(books.availableCopies, 0) : undefined,
+  )
+}
+
+/** Публічний каталог (FR-06, FR-08, FR-09): пагінація, пошук за назвою та автором, фільтри, сортування. Доступний гостям. */
 export default defineEventHandler(async (event) => {
   const query = await getValidatedQueryOrThrow(event, catalogQuerySchema)
-  const where = query.q
-    ? or(ilike(books.title, containsPattern(query.q)), ilike(books.author, containsPattern(query.q)))
-    : undefined
+  const where = catalogWhere(query)
 
   const db = useDb()
   const [items, [totals]] = await Promise.all([

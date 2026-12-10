@@ -18,6 +18,8 @@ export const API_ROUTES = {
   REGISTER: `${API_PREFIX}/auth/register`,
   /** Публічний каталог: доступний і гостям */
   BOOKS: `${API_PREFIX}/books`,
+  /** Варіанти фільтрів каталогу: жанри з кількістю книг, межі років */
+  BOOK_FILTERS: `${API_PREFIX}/books/filters`,
   ADMIN_STATS: `${ADMIN_API_PREFIX}/stats`,
   ADMIN_BOOKS: `${ADMIN_API_PREFIX}/books`,
   ADMIN_USERS: `${ADMIN_API_PREFIX}/users`,
