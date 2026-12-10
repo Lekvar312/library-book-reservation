@@ -35,6 +35,9 @@ const DEFAULT_BOOK_COPIES = 1
  */
 const activeStatusesSqlList = sql.raw(ACTIVE_RESERVATION_STATUSES.map(status => `'${status}'`).join(', '))
 
+/** Ім'я unique-обмеження ISBN: за ним API розпізнає дубль і відповідає 409. */
+export const BOOKS_ISBN_UNIQUE = 'books_isbn_unique'
+
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }
@@ -57,7 +60,7 @@ export const books = pgTable(
     author: text('author').notNull(),
     genre: text('genre'),
     year: integer('year'),
-    isbn: text('isbn').unique(),
+    isbn: text('isbn').unique(BOOKS_ISBN_UNIQUE),
     description: text('description'),
     coverUrl: text('cover_url'),
     totalCopies: integer('total_copies').notNull().default(DEFAULT_BOOK_COPIES),
