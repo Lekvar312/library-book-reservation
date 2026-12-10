@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Каталог книг (FR-06, FR-08): сітка карток, пошук за назвою та автором, нескінченний скрол.
+// Каталог книг (FR-06, FR-08): сітка карток, пошук за назвою та автором, сортування, нескінченний скрол.
 // Першу порцію вантажить useApi (рендериться на сервері), наступні — loadMore, коли маркер під списком з'являється у вікні
 useHead({ title: 'Каталог' })
 
@@ -11,13 +11,27 @@ const LOAD_ERROR_FALLBACK = 'Спробуйте оновити сторінку'
 const LOAD_MORE_ERROR_FALLBACK = 'Перевірте з’єднання і спробуйте ще раз'
 const SEARCH_INPUT_ID = 'catalog-search'
 
+const SORT_OPTIONS = CATALOG_SORTS.map(value => ({ value, label: CATALOG_SORT_LABELS[value] }))
+
 const { $api } = useNuxtApp()
+const route = useRoute()
+const router = useRouter()
 
 const search = ref('')
 const debouncedSearch = useDebounced(search, SEARCH_DEBOUNCE_MS)
 
+// Сортування живе в адресі (?sort=year-desc): посиланням можна поділитися, після оновлення сторінки порядок той самий.
+// replace, а не push: кнопка «Назад» веде зі сторінки, а не перебирає варіанти сортування.
+// Сортування за замовчуванням в адресу не пишемо, невідоме значення в адресі вважаємо ним
+const sort = computed<CatalogSort>({
+  get: () => parseCatalogSort(route.query.sort),
+  set: (value) => {
+    router.replace({ query: { ...route.query, sort: value === DEFAULT_CATALOG_SORT ? undefined : value } })
+  },
+})
+
 const { data, error, status } = await useApi(API_ROUTES.BOOKS, {
-  query: { page: FIRST_PAGE, pageSize: CATALOG_PAGE_SIZE, q: debouncedSearch },
+  query: { page: FIRST_PAGE, pageSize: CATALOG_PAGE_SIZE, q: debouncedSearch, sort },
 })
 
 // Книги з наступних порцій
@@ -28,12 +42,12 @@ const loadMoreError = ref<unknown>(null)
 /** Загальна кількість з найсвіжішої відповіді: каталог міг змінитися, поки користувач гортає */
 const total = ref(data.value?.total ?? 0)
 /**
- * Номер поточного списку. Новий пошук починає новий список, і відповідь,
+ * Номер поточного списку. Новий пошук чи сортування починає новий список, і відповідь,
  * що запізнилася зі старого, вже не додається до нового.
  */
 let listGeneration = 0
 
-// Прийшла перша порція (новий пошук) — починаємо список спочатку
+// Прийшла перша порція (новий пошук чи сортування) — починаємо список спочатку
 watch(data, (value) => {
   listGeneration++
   moreBooks.value = []
@@ -64,7 +78,7 @@ async function loadMore() {
   loadMoreError.value = null
   try {
     const response = await $api(API_ROUTES.BOOKS, {
-      query: { page: nextPage.value, pageSize: CATALOG_PAGE_SIZE, q: debouncedSearch.value },
+      query: { page: nextPage.value, pageSize: CATALOG_PAGE_SIZE, q: debouncedSearch.value, sort: sort.value },
     })
     if (generation !== listGeneration) return
     moreBooks.value.push(...response.items)
@@ -94,7 +108,6 @@ watch([isEndVisible, loadingMore, hasMore], ([visible, loading, more]) => {
 const { loggedIn } = useUserSession()
 const authModal = useAuthModal()
 const toast = useToast()
-const route = useRoute()
 
 function onReserve(book: CatalogBook) {
   if (!loggedIn.value) {
@@ -125,21 +138,33 @@ function onReserve(book: CatalogBook) {
         </p>
       </div>
 
-      <div
-        role="search"
-        class="w-full md:max-w-md"
-      >
-        <label
-          :for="SEARCH_INPUT_ID"
-          class="sr-only"
+      <div class="flex w-full flex-col gap-3 sm:flex-row md:max-w-xl">
+        <div
+          role="search"
+          class="min-w-0 flex-1"
         >
-          Пошук за назвою або автором
-        </label>
-        <BaseInput
-          :id="SEARCH_INPUT_ID"
-          v-model="search"
-          type="search"
-          placeholder="Назва або автор"
+          <label
+            :for="SEARCH_INPUT_ID"
+            class="sr-only"
+          >
+            Пошук за назвою або автором
+          </label>
+          <BaseInput
+            :id="SEARCH_INPUT_ID"
+            v-model="search"
+            type="search"
+            size="md"
+            placeholder="Назва або автор"
+          />
+        </div>
+
+        <BaseDropdown
+          v-model="sort"
+          :options="SORT_OPTIONS"
+          label="Сортування"
+          hide-label
+          size="md"
+          class="sm:w-64"
         />
       </div>
     </div>
