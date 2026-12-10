@@ -62,7 +62,8 @@ export const books = pgTable(
     year: integer('year'),
     isbn: text('isbn').unique(BOOKS_ISBN_UNIQUE),
     description: text('description'),
-    coverUrl: text('cover_url'),
+    /** Ім'я файлу фото обкладинки в каталозі завантажень (див. server/utils/covers.ts) */
+    coverImage: text('cover_image'),
     totalCopies: integer('total_copies').notNull().default(DEFAULT_BOOK_COPIES),
     availableCopies: integer('available_copies').notNull().default(DEFAULT_BOOK_COPIES),
     ...timestamps,

@@ -22,6 +22,8 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000
 COPY --from=build --chown=node:node /app/.output ./.output
+# Каталог для тому uploads: порожній іменований том при першому підключенні переймає власника node
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 USER node
 EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]

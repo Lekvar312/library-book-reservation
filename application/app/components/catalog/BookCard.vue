@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Картка книги в каталозі (Figma: Компоненти → Book Card).
-// Верх — «обкладинка»: жанр, номер, назва й автор на кольоровому тлі (або фото, якщо є coverUrl).
+// Верх — «обкладинка»: жанр, номер, назва й автор на кольоровому тлі (або завантажене фото, якщо є coverImage).
 // Низ — назва, автор, наявність і кнопка резервування
 const { book } = defineProps<{
   book: CatalogBook
@@ -19,12 +19,14 @@ const NUMBER_DIGITS = 3
 const coverBackground = computed(() => COVER_BACKGROUNDS[book.id % COVER_BACKGROUNDS.length])
 const bookNumber = computed(() => `№ ${String(book.id).padStart(NUMBER_DIGITS, '0')}`)
 
-// Битне посилання на обкладинку — показуємо кольорову обкладинку замість значка зламаного зображення
+const coverSrc = computed(() => (book.coverImage ? coverImageUrl(book.coverImage) : null))
+
+// Фото не завантажилось (файл зник із тому) — показуємо кольорову обкладинку замість значка зламаного зображення
 const coverFailed = ref(false)
-watch(() => book.coverUrl, () => {
+watch(coverSrc, () => {
   coverFailed.value = false
 })
-const showPhoto = computed(() => Boolean(book.coverUrl) && !coverFailed.value)
+const showPhoto = computed(() => coverSrc.value !== null && !coverFailed.value)
 
 const isAvailable = computed(() => book.availableCopies > 0)
 
@@ -40,7 +42,7 @@ const PILL = 'text-label-mono rounded-full border-2 border-dark px-3.5 py-2'
     >
       <img
         v-if="showPhoto"
-        :src="book.coverUrl ?? undefined"
+        :src="coverSrc ?? undefined"
         :alt="`Обкладинка книги «${book.title}»`"
         loading="lazy"
         decoding="async"

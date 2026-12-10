@@ -46,12 +46,18 @@ services:
       context: .
       target: runtime
     restart: unless-stopped
-    environment: *app-env
+    environment:
+      <<: *app-env
+      NUXT_UPLOADS_DIR: /app/uploads
     ports:
       - "${APP_PORT:-3000}:3000"
+    volumes:
+      # Завантажені файли (фото обкладинок) переживають перезбірку й перезапуск контейнера
+      - uploads:/app/uploads
     depends_on:
       migrate:
         condition: service_completed_successfully
 
 volumes:
   pgdata:
+  uploads:

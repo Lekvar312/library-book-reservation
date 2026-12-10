@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
         author: books.author,
         genre: books.genre,
         year: books.year,
-        coverUrl: books.coverUrl,
+        coverImage: books.coverImage,
         totalCopies: books.totalCopies,
         availableCopies: books.availableCopies,
       })

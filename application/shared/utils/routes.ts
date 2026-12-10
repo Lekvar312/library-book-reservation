@@ -28,6 +28,19 @@ export function adminBookRoute(id: number) {
   return `${API_ROUTES.ADMIN_BOOKS}/${id}` as const
 }
 
+/** Фото обкладинки книги в адмінці: PUT — завантажити або замінити, DELETE — прибрати */
+export function adminBookCoverRoute(id: number) {
+  return `${adminBookRoute(id)}/cover` as const
+}
+
+/** Публічні адреси фото обкладинок (файли з тому завантажень, див. server/routes/covers) */
+export const COVERS_PATH = '/covers'
+
+/** Адреса фото обкладинки за ім'ям файлу з books.cover_image */
+export function coverImageUrl(fileName: string) {
+  return `${COVERS_PATH}/${fileName}` as const
+}
+
 /** Маршрут одного користувача в адмінці: /api/admin/users/42 */
 export function adminUserRoute(id: number) {
   return `${API_ROUTES.ADMIN_USERS}/${id}` as const

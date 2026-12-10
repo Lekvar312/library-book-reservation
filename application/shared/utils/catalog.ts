@@ -13,7 +13,8 @@ export interface CatalogBook {
   author: string
   genre: string | null
   year: number | null
-  coverUrl: string | null
+  /** Ім'я файлу фото обкладинки; адреса — coverImageUrl() */
+  coverImage: string | null
   totalCopies: number
   availableCopies: number
 }

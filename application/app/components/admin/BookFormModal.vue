@@ -3,7 +3,8 @@ import type { FormSubmitEvent } from '@nuxt/ui'
 import type { BookData, EditableBook } from '#shared/utils/book-schemas'
 
 // Додавання й редагування книги (FR-11, FR-12, FR-14). Без book — нова книга.
-// Перевірка тією самою схемою, що й на сервері; помилки сервера з полем (зайнятий ISBN) — біля поля
+// Перевірка тією самою схемою, що й на сервері; помилки сервера з полем (зайнятий ISBN) — біля поля.
+// Фото обкладинки надсилається окремим запитом після збереження книги: йому потрібен id нової книги
 const { book = null } = defineProps<{
   book?: EditableBook | null
 }>()
@@ -19,6 +20,7 @@ const toast = useToast()
 
 const DEFAULT_COPIES = 1
 const SAVE_ERROR_FALLBACK = 'Не вдалося зберегти книгу. Спробуйте ще раз'
+const COVER_ERROR_FALLBACK = 'Не вдалося оновити обкладинку. Спробуйте ще раз'
 /** Рік без розділювача тисяч: 2019, а не «2 019» */
 const PLAIN_NUMBER_FORMAT: Intl.NumberFormatOptions = { useGrouping: false }
 
@@ -29,7 +31,6 @@ interface BookFormState {
   year: number | null
   isbn: string
   description: string
-  coverUrl: string
   totalCopies: number | null
 }
 
@@ -41,7 +42,6 @@ function toFormState(source: EditableBook | null): BookFormState {
     year: source?.year ?? null,
     isbn: source?.isbn ?? '',
     description: source?.description ?? '',
-    coverUrl: source?.coverUrl ?? '',
     totalCopies: source?.totalCopies ?? DEFAULT_COPIES,
   }
 }
@@ -59,44 +59,90 @@ const copiesHint = computed(() =>
   takenCopies.value > 0 ? `Зарезервовано або видано: ${takenCopies.value}` : undefined,
 )
 
+// Обкладинка: нове фото або відмова від поточного
+const coverFile = ref<File | null | undefined>(null)
+const removeCurrentCover = ref(false)
+const coverError = computed(() => (coverFile.value ? validateCoverFile(coverFile.value) : null))
+/** Поточне фото книги, поки його не прибрали і не обрали інше */
+const currentCoverSrc = computed(() =>
+  book?.coverImage && !removeCurrentCover.value ? coverImageUrl(book.coverImage) : null,
+)
+
 // Кожне відкриття починається з даних поточної книги (або порожньої форми) без старих помилок
 watch(open, (isOpen) => {
   if (!isOpen) return
   Object.assign(state, toFormState(book))
+  coverFile.value = null
+  removeCurrentCover.value = false
   formError.value = ''
   form.value?.clear()
 })
 
+function saveBook(data: BookData) {
+  return book
+    ? $api(adminBookRoute(book.id), { method: 'PUT', body: data })
+    : $api(API_ROUTES.ADMIN_BOOKS, { method: 'POST', body: data })
+}
+
+/** Завантажує нове фото або прибирає поточне. Повертає текст помилки, якщо не вдалося. */
+async function saveCover(bookId: number): Promise<string | null> {
+  try {
+    if (coverFile.value) {
+      const body = new FormData()
+      body.append(COVER_FORM_FIELD, coverFile.value)
+      await $api(adminBookCoverRoute(bookId), { method: 'PUT', body })
+    }
+    else if (removeCurrentCover.value && book?.coverImage) {
+      await $api(adminBookCoverRoute(bookId), { method: 'DELETE' })
+    }
+    return null
+  }
+  catch (error) {
+    return getApiErrorMessage(error, COVER_ERROR_FALLBACK)
+  }
+}
+
 async function onSubmit(event: FormSubmitEvent<BookData>) {
+  if (coverError.value) return
   formError.value = ''
   saving.value = true
   try {
-    if (book) {
-      await $api(adminBookRoute(book.id), { method: 'PUT', body: event.data })
+    let saved: { id: number }
+    try {
+      saved = await saveBook(event.data)
+    }
+    catch (error) {
+      const message = getApiErrorMessage(error, SAVE_ERROR_FALLBACK)
+      const field = getApiErrorField(error)
+      if (field) form.value?.setErrors([{ name: field, message }], field)
+      else formError.value = message
+      return
+    }
+
+    // Книгу вже збережено, тож форму закриваємо й при помилці з фото: повторна відправка створила б дубль
+    const coverFailure = await saveCover(saved.id)
+    if (coverFailure) {
+      toast.add({
+        title: isEdit.value ? 'Зміни збережено, але обкладинку не оновлено' : 'Книгу додано без обкладинки',
+        description: coverFailure,
+        color: 'warning',
+        icon: 'i-lucide-image-off',
+      })
     }
     else {
-      await $api(API_ROUTES.ADMIN_BOOKS, { method: 'POST', body: event.data })
+      toast.add({
+        title: isEdit.value ? 'Зміни збережено' : 'Книгу додано',
+        description: event.data.title,
+        color: 'success',
+        icon: 'i-lucide-check',
+      })
     }
-  }
-  catch (error) {
-    const message = getApiErrorMessage(error, SAVE_ERROR_FALLBACK)
-    const field = getApiErrorField(error)
-    if (field) form.value?.setErrors([{ name: field, message }], field)
-    else formError.value = message
-    return
+    open.value = false
+    emit('saved')
   }
   finally {
     saving.value = false
   }
-
-  toast.add({
-    title: isEdit.value ? 'Зміни збережено' : 'Книгу додано',
-    description: event.data.title,
-    color: 'success',
-    icon: 'i-lucide-check',
-  })
-  open.value = false
-  emit('saved')
 }
 </script>
 
@@ -199,15 +245,38 @@ async function onSubmit(event: FormSubmitEvent<BookData>) {
         </UFormField>
 
         <UFormField
-          label="Посилання на обкладинку"
-          name="coverUrl"
+          label="Обкладинка"
+          :error="coverError ?? undefined"
           class="sm:col-span-2"
         >
-          <UInput
-            v-model="state.coverUrl"
-            type="url"
-            placeholder="https://"
-            class="w-full"
+          <div
+            v-if="currentCoverSrc"
+            class="flex items-end gap-4"
+          >
+            <img
+              :src="currentCoverSrc"
+              :alt="`Обкладинка книги «${book?.title}»`"
+              class="h-40 w-28 rounded-md border border-default object-cover"
+            >
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-image-off"
+              :disabled="saving"
+              @click="removeCurrentCover = true"
+            >
+              Прибрати або замінити
+            </UButton>
+          </div>
+          <UFileUpload
+            v-else
+            v-model="coverFile"
+            :accept="COVER_ACCEPT"
+            icon="i-lucide-image-up"
+            label="Перетягніть фото сюди або натисніть, щоб обрати"
+            :description="`JPG, PNG або WebP, до ${COVER_MAX_MEGABYTES} МБ`"
+            :disabled="saving"
+            class="min-h-40 w-full"
           />
         </UFormField>
 

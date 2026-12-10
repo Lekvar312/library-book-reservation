@@ -40,6 +40,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // Перевизначається змінною NUXT_DATABASE_URL під час запуску (у т.ч. в Docker)
     databaseUrl: '',
+    // Каталог для завантажених файлів (фото обкладинок). NUXT_UPLOADS_DIR; у Docker — том uploads
+    uploadsDir: '.data/uploads',
     // NUXT_TRUST_PROXY=true — лише якщо сервер стоїть за власним reverse proxy,
     // інакше заголовки X-Forwarded-* може підробити будь-хто (див. server/utils/request.ts)
     trustProxy: false,

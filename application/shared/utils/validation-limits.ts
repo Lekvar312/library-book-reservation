@@ -14,8 +14,6 @@ export const BOOK_LIMITS = {
   authorMax: 200,
   genreMax: 100,
   descriptionMax: 5000,
-  /** Практична межа довжини URL у браузерах. */
-  coverUrlMax: 2048,
   /** Друкарство Гутенберга: старіших друкованих видань у бібліотеці не буде. */
   yearMin: 1450,
   copiesMax: 1000,

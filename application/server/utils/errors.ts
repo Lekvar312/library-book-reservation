@@ -11,6 +11,7 @@ export const ERROR_MESSAGES = {
   BOOK_NOT_FOUND: 'Книгу не знайдено',
   ISBN_TAKEN: 'Книга з таким ISBN уже є в каталозі',
   BOOK_HAS_ACTIVE_RESERVATIONS: 'Книгу не можна видалити: є активні резервування',
+  COVER_NOT_FOUND: 'Обкладинку не знайдено',
   USER_NOT_FOUND: 'Користувача не знайдено',
   CANNOT_CHANGE_SELF: 'Не можна змінити роль або заблокувати власний обліковий запис',
 } as const

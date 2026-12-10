@@ -142,13 +142,22 @@ async function confirmDelete() {
           :ui="{ caption: 'sr-only' }"
         >
           <template #title-cell="{ row }">
-            <div class="min-w-48 whitespace-normal">
-              <p class="font-medium text-highlighted">
-                {{ row.original.title }}
-              </p>
-              <p class="text-muted">
-                {{ row.original.author }}
-              </p>
+            <div class="flex min-w-48 items-center gap-3 whitespace-normal">
+              <img
+                v-if="row.original.coverImage"
+                :src="coverImageUrl(row.original.coverImage)"
+                alt=""
+                loading="lazy"
+                class="h-12 w-8 shrink-0 rounded-sm object-cover"
+              >
+              <div>
+                <p class="font-medium text-highlighted">
+                  {{ row.original.title }}
+                </p>
+                <p class="text-muted">
+                  {{ row.original.author }}
+                </p>
+              </div>
             </div>
           </template>
           <template #genre-cell="{ row }">
