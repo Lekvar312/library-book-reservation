@@ -8,6 +8,8 @@ const ADMIN_PANEL_TITLE = 'Адмін-панель'
 
 const mainLinks: NavigationMenuItem[] = [
   { label: 'Огляд', icon: 'i-lucide-layout-dashboard', to: PAGE_ROUTES.ADMIN, exact: true },
+  { label: 'Книги', icon: 'i-lucide-book-open', to: PAGE_ROUTES.ADMIN_BOOKS },
+  { label: 'Користувачі', icon: 'i-lucide-users', to: PAGE_ROUTES.ADMIN_USERS },
 ]
 
 const bottomLinks: NavigationMenuItem[] = [

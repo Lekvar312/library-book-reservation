@@ -1,5 +1,25 @@
 import type { H3Event } from 'h3'
-import type { output, ZodType } from 'zod'
+import { z, type output, type ZodType } from 'zod'
+
+const INVALID_ID_MESSAGE = 'Невірний ідентифікатор'
+
+/** Ідентифікатор запису в шляху: /api/admin/books/:id */
+export const idParamsSchema = z.object({
+  id: z.coerce
+    .number({ error: INVALID_ID_MESSAGE })
+    .int({ error: INVALID_ID_MESSAGE })
+    .positive({ error: INVALID_ID_MESSAGE }),
+})
+
+type SafeParseResult<T> = { success: true, data: T } | { success: false, error: z.ZodError }
+
+/** Дані з успішної перевірки або 400 з першим повідомленням схеми. */
+function unwrapOrThrow<T>(parsed: SafeParseResult<T>): T {
+  if (!parsed.success) {
+    throw httpError(HTTP_STATUS.BAD_REQUEST, firstIssueMessage(parsed.error))
+  }
+  return parsed.data
+}
 
 /**
  * Читає тіло запиту і перевіряє його схемою. Невалідні дані — 400 з першим повідомленням схеми.
@@ -9,9 +29,27 @@ export async function readValidatedBodyOrThrow<TSchema extends ZodType>(
   event: H3Event,
   schema: TSchema,
 ): Promise<output<TSchema>> {
-  const parsed = await readValidatedBody(event, body => schema.safeParse(body))
-  if (!parsed.success) {
-    throw httpError(HTTP_STATUS.BAD_REQUEST, firstIssueMessage(parsed.error))
-  }
-  return parsed.data
+  return unwrapOrThrow(await readValidatedBody(event, body => schema.safeParse(body)))
+}
+
+/**
+ * Перевіряє query-параметри схемою. Невалідні — 400.
+ * @example const { page, pageSize, q } = await getValidatedQueryOrThrow(event, listQuerySchema)
+ */
+export async function getValidatedQueryOrThrow<TSchema extends ZodType>(
+  event: H3Event,
+  schema: TSchema,
+): Promise<output<TSchema>> {
+  return unwrapOrThrow(await getValidatedQuery(event, query => schema.safeParse(query)))
+}
+
+/**
+ * Перевіряє параметри шляху схемою. Невалідні — 400.
+ * @example const { id } = await getValidatedParamsOrThrow(event, idParamsSchema)
+ */
+export async function getValidatedParamsOrThrow<TSchema extends ZodType>(
+  event: H3Event,
+  schema: TSchema,
+): Promise<output<TSchema>> {
+  return unwrapOrThrow(await getValidatedRouterParams(event, params => schema.safeParse(params)))
 }

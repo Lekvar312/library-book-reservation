@@ -8,13 +8,33 @@ export const ERROR_MESSAGES = {
   EMAIL_TAKEN: 'Цей email вже зареєстровано',
   TOO_MANY_ATTEMPTS: 'Забагато спроб. Спробуйте пізніше',
   CROSS_SITE_REQUEST: 'Запит з іншого сайту відхилено',
+  BOOK_NOT_FOUND: 'Книгу не знайдено',
+  ISBN_TAKEN: 'Книга з таким ISBN уже є в каталозі',
+  BOOK_HAS_ACTIVE_RESERVATIONS: 'Книгу не можна видалити: є активні резервування',
+  COVER_NOT_FOUND: 'Обкладинку не знайдено',
+  USER_NOT_FOUND: 'Користувача не знайдено',
+  CANNOT_CHANGE_SELF: 'Не можна змінити роль або заблокувати власний обліковий запис',
 } as const
+
+/** FR-14: загальна кількість не може бути меншою, ніж уже зарезервовано й видано. */
+export function copiesBelowTakenMessage(takenCopies: number): string {
+  return `Зараз зайнято примірників: ${takenCopies}. Загальна кількість не може бути меншою`
+}
 
 type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS]
 
-/** Помилка з кодом і повідомленням, яке клієнт покаже користувачу (data.message). */
-export function httpError(statusCode: HttpStatus, message: string) {
-  return createError({ statusCode, message })
+/** Додаткові відомості для клієнта (у відповіді — data.data). */
+export interface HttpErrorDetails {
+  /** Поле форми, біля якого показати повідомлення */
+  field?: string
+}
+
+/**
+ * Помилка з кодом і повідомленням, яке клієнт покаже користувачу (data.message).
+ * @example httpError(HTTP_STATUS.CONFLICT, ERROR_MESSAGES.ISBN_TAKEN, { field: 'isbn' })
+ */
+export function httpError(statusCode: HttpStatus, message: string, details?: HttpErrorDetails) {
+  return createError({ statusCode, message, data: details })
 }
 
 export function unauthorizedError() {

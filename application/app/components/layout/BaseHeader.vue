@@ -9,7 +9,16 @@ const isAdmin = computed(() => user.value?.role === ROLE.ADMIN)
 <template>
   <header class="w-full border-b-3 py-4">
     <div class="main-container flex items-center justify-between gap-4">
-      <BaseLogo />
+      <div class="flex items-center gap-6">
+        <BaseLogo />
+        <NuxtLink
+          :to="PAGE_ROUTES.CATALOG"
+          class="font-semibold underline-offset-4 hover:underline"
+          active-class="underline"
+        >
+          Каталог
+        </NuxtLink>
+      </div>
       <nav
         class="flex items-center gap-3"
         aria-label="Обліковий запис"

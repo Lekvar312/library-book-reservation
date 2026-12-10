@@ -8,6 +8,7 @@ import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import pg from 'pg'
 import { newPasswordSchema } from '../../shared/utils/auth-schemas'
+import { isbn13CheckDigit } from '../../shared/utils/isbn'
 import { ROLE, ROLE_LABELS, type UserRole } from '../../shared/utils/roles'
 import { hashUserPassword } from '../utils/password'
 import { loadDatabaseUrl, requireEnv } from './env'
@@ -20,20 +21,12 @@ const ISBN_UA_PREFIX = '978617'
 const ISBN_SEQUENCE_DIGITS = 6
 /** Зсув номерів, щоб тестові ISBN не починалися з нулів. */
 const ISBN_SEQUENCE_OFFSET = 100_000
-/** ISBN-13: цифри на парних позиціях множаться на 1, на непарних — на 3. */
-const ISBN_DIGIT_WEIGHTS = [1, 3] as const
-const ISBN_CHECK_MODULUS = 10
 
 /** ISBN-13 з префіксом 978-617 (Україна) і правильною контрольною цифрою. */
 function makeIsbn(sequenceNumber: number): string {
   const sequence = String(ISBN_SEQUENCE_OFFSET + sequenceNumber).padStart(ISBN_SEQUENCE_DIGITS, '0')
   const body = `${ISBN_UA_PREFIX}${sequence}`
-  const weightedSum = [...body].reduce(
-    (sum, digit, index) => sum + Number(digit) * ISBN_DIGIT_WEIGHTS[index % ISBN_DIGIT_WEIGHTS.length]!,
-    0,
-  )
-  const checkDigit = (ISBN_CHECK_MODULUS - (weightedSum % ISBN_CHECK_MODULUS)) % ISBN_CHECK_MODULUS
-  return `${body}${checkDigit}`
+  return `${body}${isbn13CheckDigit(body)}`
 }
 
 interface StaffAccount {
