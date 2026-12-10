@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { createReadStream, type ReadStream } from 'node:fs'
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { eq } from 'drizzle-orm'
 import type { H3Event } from 'h3'
@@ -63,9 +62,13 @@ export interface CoverUpload {
  * Розмір перевіряється за Content-Length ще до читання тіла: тіло цілком потрапляє в пам'ять.
  */
 export async function readCoverUpload(event: H3Event): Promise<CoverUpload> {
-  // Без Content-Length розмір наперед невідомий; браузер для FormData його завжди надсилає
-  const contentLength = Number(getRequestHeader(event, 'content-length'))
-  if (!Number.isFinite(contentLength) || contentLength > MAX_UPLOAD_REQUEST_BYTES) {
+  // Без Content-Length (тіло частинами) розмір наперед невідомий; браузер для FormData його завжди надсилає.
+  // Некоректне значення відхиляє ще HTTP-парсер Node, тож тут це завжди число
+  const contentLength = getRequestHeader(event, 'content-length')
+  if (contentLength === undefined) {
+    throw httpError(HTTP_STATUS.LENGTH_REQUIRED, ERROR_MESSAGES.CONTENT_LENGTH_REQUIRED)
+  }
+  if (Number(contentLength) > MAX_UPLOAD_REQUEST_BYTES) {
     throw httpError(HTTP_STATUS.PAYLOAD_TOO_LARGE, COVER_ERRORS.TOO_LARGE)
   }
 
@@ -107,21 +110,33 @@ export async function removeCoverFile(fileName: string): Promise<void> {
 }
 
 export interface StoredCover {
-  stream: ReadStream
-  size: number
+  data: Buffer
   mime: CoverMimeType
 }
 
-/** Відкриває збережене фото для віддачі клієнту або повертає null, якщо такого файлу немає. */
-export async function openCoverFile(fileName: string): Promise<StoredCover | null> {
+/** Коди помилок fs, що означають «такого файлу немає» (видалено між запитами або це каталог). */
+const MISSING_FILE_CODES = new Set(['ENOENT', 'EISDIR'])
+
+function isMissingFileError(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && MISSING_FILE_CODES.has(String(error.code))
+}
+
+/**
+ * Читає збережене фото цілком або повертає null, якщо такого файлу немає.
+ * Не потік: фото не більше COVER_MAX_BYTES, а потік h3 не закриває, коли клієнт обриває запит,
+ * і відкриті файли накопичувались би при кожному скасованому завантаженні картинки.
+ */
+export async function readStoredCover(fileName: string): Promise<StoredCover | null> {
   const format = findFormatByFileName(fileName)
   if (!format) return null
 
-  const path = join(coversDir(), fileName)
-  const stats = await stat(path).catch(() => null)
-  if (!stats?.isFile()) return null
-
-  return { stream: createReadStream(path), size: stats.size, mime: format.mime }
+  try {
+    return { data: await readFile(join(coversDir(), fileName)), mime: format.mime }
+  }
+  catch (error) {
+    if (isMissingFileError(error)) return null
+    throw error
+  }
 }
 
 /**
