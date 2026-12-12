@@ -18,3 +18,10 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   librarian: 'Бібліотекар',
   admin: 'Адміністратор',
 }
+
+/** Персонал бібліотеки: обробляє резервування (FR-25 – FR-28). Адміністратор має всі права бібліотекаря. */
+export const STAFF_ROLES = [ROLE.LIBRARIAN, ROLE.ADMIN] as const satisfies readonly UserRole[]
+
+export function isStaffRole(role: UserRole | undefined): boolean {
+  return role !== undefined && (STAFF_ROLES as readonly UserRole[]).includes(role)
+}

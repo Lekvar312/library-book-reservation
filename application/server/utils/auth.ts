@@ -20,9 +20,16 @@ export async function startUserSession(event: H3Event, user: DbUser): Promise<Se
 }
 
 /**
- * NFR-05: перевірка прав на сервері.
- * Роль і блокування перечитуються з БД, бо cookie могла бути видана до того,
- * як адміністратор змінив роль або заблокував користувача.
+ * Користувач з БД, якщо він існує й не заблокований. Роль і блокування беремо з БД, а не з cookie:
+ * cookie могла бути видана до того, як адміністратор змінив роль або заблокував користувача.
+ */
+export async function loadActiveUser(id: number): Promise<DbUser | undefined> {
+  const [user] = await useDb().select().from(users).where(eq(users.id, id)).limit(1)
+  return user && !user.isBlocked ? user : undefined
+}
+
+/**
+ * NFR-05: перевірка прав на сервері. Роль і блокування перечитуються з БД (loadActiveUser).
  * Без переданих ролей перевіряє лише, що користувач увійшов і не заблокований.
  */
 export async function requireRole(event: H3Event, ...allowedRoles: UserRole[]): Promise<DbUser> {
@@ -31,9 +38,9 @@ export async function requireRole(event: H3Event, ...allowedRoles: UserRole[]): 
     message: ERROR_MESSAGES.AUTH_REQUIRED,
   })
 
-  const [user] = await useDb().select().from(users).where(eq(users.id, session.user.id)).limit(1)
+  const user = await loadActiveUser(session.user.id)
 
-  if (!user || user.isBlocked) {
+  if (!user) {
     await clearUserSession(event)
     throw unauthorizedError()
   }

@@ -27,3 +27,4 @@ export function pluralWord(count: number, forms: PluralForms): string {
 export const BOOK_FORMS: PluralForms = { one: 'книга', few: 'книги', many: 'книг' }
 export const GENRE_FORMS: PluralForms = { one: 'жанр', few: 'жанри', many: 'жанрів' }
 export const COPY_FORMS: PluralForms = { one: 'примірник', few: 'примірники', many: 'примірників' }
+export const DAY_FORMS: PluralForms = { one: 'день', few: 'дні', many: 'днів' }

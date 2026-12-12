@@ -29,7 +29,9 @@ if (getApiErrorStatus(error.value) === HTTP_STATUS.NOT_FOUND) {
   throw createError({ statusCode: HTTP_STATUS.NOT_FOUND, statusMessage: NOT_FOUND_MESSAGE, fatal: true })
 }
 
-const isAvailable = computed(() => (book.value?.availableCopies ?? 0) > 0)
+/** Вільні примірники оновлюються наживо, коли книгу резервують чи повертають (WebSocket) */
+const availableCopies = useLiveAvailability(() => ({ id: id.value, availableCopies: book.value?.availableCopies ?? 0 }))
+const isAvailable = computed(() => availableCopies.value > 0)
 const description = computed(() => book.value?.description?.trim() || null)
 const annotation = computed(() => book.value?.annotation?.trim() || null)
 const isAnnotationOpen = ref(false)
@@ -53,12 +55,6 @@ const details = computed(() => {
   ]
 })
 
-const reserveNote = computed(() =>
-  isAvailable.value
-    ? 'Після підтвердження бібліотекарем книга чекатиме на тебе на видачі. Візьми з собою документ.'
-    : 'Зараз усі примірники на руках. Зазирни пізніше: книгу можуть повернути будь-якого дня.',
-)
-
 const metaDescription = computed(() => {
   if (!description.value) return undefined
   return description.value.length > META_DESCRIPTION_LENGTH
@@ -68,8 +64,6 @@ const metaDescription = computed(() => {
 
 useHead({ title: () => book.value?.title ?? 'Книга' })
 useSeoMeta({ description: metaDescription })
-
-const reserve = useReserveBook()
 </script>
 
 <template>
@@ -261,7 +255,7 @@ const reserve = useReserveBook()
                   {{ isAvailable ? 'Можна забрати' : 'Усі на руках' }}
                 </span>
                 <span class="font-display text-xl font-black tabular-nums">
-                  {{ book.availableCopies }} / {{ book.totalCopies }}
+                  {{ availableCopies }} / {{ book.totalCopies }}
                 </span>
               </dd>
             </div>
@@ -271,28 +265,22 @@ const reserve = useReserveBook()
         <section
           class="mt-8 bg-yellow"
           :class="CARD"
-          aria-labelledby="book-reserve"
+          :aria-labelledby="RESERVE_SECTION_ID"
         >
           <h2
-            id="book-reserve"
-            class="font-display text-2xl font-black sm:text-3xl"
+            :id="RESERVE_SECTION_ID"
+            class="scroll-mt-6 font-display text-2xl font-black sm:text-3xl"
           >
             Зарезервувати примірник
           </h2>
           <p class="mt-5 rounded-xl border-3 border-dark bg-white px-4 py-3 font-medium">
-            {{ reserveNote }}
+            Обери в календарі, з якого дня забереш книгу і до якого повернеш. Після підтвердження
+            бібліотекарем вона чекатиме на тебе на видачі з першого дня періоду. Візьми з собою документ.
           </p>
-          <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-            <BaseCta
-              variant="dark"
-              arrow
-              :disabled="!isAvailable"
-              class="w-full sm:w-auto"
-              @click="reserve(book)"
-            >
-              Зарезервувати
-            </BaseCta>
-          </div>
+          <ReservationCalendar
+            :book="book"
+            class="mt-6"
+          />
         </section>
       </div>
     </article>

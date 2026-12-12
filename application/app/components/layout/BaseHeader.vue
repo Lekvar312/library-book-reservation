@@ -4,6 +4,7 @@ const authModal = useAuthModal()
 const logout = useLogout()
 
 const isAdmin = computed(() => user.value?.role === ROLE.ADMIN)
+const isLibrarian = computed(() => user.value?.role === ROLE.LIBRARIAN)
 </script>
 
 <template>
@@ -25,11 +26,24 @@ const isAdmin = computed(() => user.value?.role === ROLE.ADMIN)
       >
         <template v-if="loggedIn && user">
           <span class="hidden font-medium sm:inline">{{ user.name }}</span>
+          <NuxtLink
+            :to="PAGE_ROUTES.MY_RESERVATIONS"
+            class="font-semibold underline-offset-4 hover:underline"
+            active-class="underline"
+          >
+            Мої резервування
+          </NuxtLink>
           <BaseCta
             v-if="isAdmin"
             :to="PAGE_ROUTES.ADMIN"
           >
             Адмін-панель
+          </BaseCta>
+          <BaseCta
+            v-else-if="isLibrarian"
+            :to="PAGE_ROUTES.STAFF_RESERVATIONS"
+          >
+            Резервування
           </BaseCta>
           <button
             type="button"

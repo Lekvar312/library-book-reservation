@@ -6,7 +6,7 @@ const { books } = defineProps<{
 
 const titleId = useId()
 const catalogLink = { path: PAGE_ROUTES.CATALOG, query: { sort: 'added' satisfies CatalogSort } }
-const onReserve = useReserveBook()
+const { openReservation: onReserve } = useReserveBook()
 </script>
 
 <template>

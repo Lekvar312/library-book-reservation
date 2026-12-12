@@ -15,14 +15,23 @@ export const ERROR_MESSAGES = {
   CONTENT_LENGTH_REQUIRED: 'Не вдалося визначити розмір файлу: запит має містити заголовок Content-Length',
   USER_NOT_FOUND: 'Користувача не знайдено',
   CANNOT_CHANGE_SELF: 'Не можна змінити роль або заблокувати власний обліковий запис',
+  NO_COPIES: 'На вибрані дати вільних примірників немає. Оберіть інші дні',
+  ALREADY_RESERVED: 'Ви вже зарезервували цю книгу',
+  RESERVATION_NOT_FOUND: 'Резервування не знайдено',
+  INVALID_RESERVATION_TRANSITION: 'Статус резервування вже змінився. Оновіть сторінку',
 } as const
 
-/** FR-14: загальна кількість не може бути меншою, ніж уже зарезервовано й видано. */
-export function copiesBelowTakenMessage(takenCopies: number): string {
-  return `Зараз зайнято примірників: ${takenCopies}. Загальна кількість не може бути меншою`
+/** FR-19: досягнуто ліміту активних резервувань. */
+export function reservationLimitMessage(limit: number): string {
+  return `Можна мати не більше ${limit} активних резервувань. Скасуйте одне з них або дочекайтеся видачі`
 }
 
-type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS]
+/** FR-14: загальна кількість не може бути меншою, ніж примірників зайнято одночасно (зараз або на майбутні дати). */
+export function copiesBelowTakenMessage(takenCopies: number): string {
+  return `Одночасно зарезервовано або видано до ${takenCopies} прим. (з урахуванням майбутніх дат). Загальна кількість не може бути меншою`
+}
+
+export type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS]
 
 /** Додаткові відомості для клієнта (у відповіді — data.data). */
 export interface HttpErrorDetails {

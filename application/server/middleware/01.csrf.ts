@@ -3,19 +3,6 @@
 
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
-/** Origin, з якого браузер надіслав запит: заголовок Origin, а якщо його немає — з Referer. */
-function getRequestSourceOrigin(origin: string | undefined, referer: string | undefined): string | undefined {
-  if (origin) return origin
-  if (!referer) return undefined
-  try {
-    return new URL(referer).origin
-  }
-  catch {
-    // Зіпсований Referer — трактуємо як чужий сайт
-    return referer
-  }
-}
-
 export default defineEventHandler((event) => {
   if (!STATE_CHANGING_METHODS.has(event.method)) return
 

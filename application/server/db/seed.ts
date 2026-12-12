@@ -89,12 +89,13 @@ async function main() {
   const seededBooks = await db
     .insert(schema.books)
     .values(
-      seedBooks.map(({ copies, taken = 0, ...book }, index) => ({
+      seedBooks.map(({ copies, ...book }, index) => ({
         ...book,
         annotation: seedAnnotations[book.title]?.join('\n') ?? null,
         isbn: makeIsbn(index + 1),
         totalCopies: copies,
-        availableCopies: copies - taken,
+        // Зайняті примірники з'являються лише від справжніх резервувань (server/utils/reservations.ts)
+        availableCopies: copies,
       })),
     )
     .onConflictDoUpdate({

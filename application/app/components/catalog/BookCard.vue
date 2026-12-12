@@ -8,11 +8,11 @@ const { book, headingTag = 'h2' } = defineProps<{
   headingTag?: 'h2' | 'h3'
 }>()
 
+// reserve — кнопка «Зарезервувати»: веде до календаря на сторінці книги (період можна обрати й тоді,
+// коли сьогодні вільних немає)
 const emit = defineEmits<{
   (e: 'reserve', book: CatalogBook): void
 }>()
-
-const isAvailable = computed(() => book.availableCopies > 0)
 </script>
 
 <template>
@@ -52,7 +52,6 @@ const isAvailable = computed(() => book.availableCopies > 0)
 
         <BaseCta
           class="relative z-10 w-full"
-          :disabled="!isAvailable"
           :aria-label="`Зарезервувати «${book.title}»`"
           @click="emit('reserve', book)"
         >

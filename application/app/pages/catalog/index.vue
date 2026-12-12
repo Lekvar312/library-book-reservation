@@ -180,7 +180,7 @@ watch([isEndVisible, loadingMore, hasMore], ([visible, loading, more]) => {
   if (visible && !loading && more && !loadMoreError.value) loadMore()
 })
 
-const onReserve = useReserveBook()
+const { openReservation: onReserve } = useReserveBook()
 </script>
 
 <template>
