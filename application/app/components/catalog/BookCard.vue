@@ -2,8 +2,10 @@
 // Картка книги в каталозі (Figma: Компоненти → Book Card).
 // Верх — обкладинка (BookCover), низ — назва, автор, наявність і кнопка резервування.
 // Назва — посилання на сторінку книги, розтягнуте на всю картку; кнопка резервування лежить над ним
-const { book } = defineProps<{
+const { book, headingTag = 'h2' } = defineProps<{
   book: CatalogBook
+  /** Рівень заголовка назви: h3, коли картки стоять під заголовком секції (як на головній) */
+  headingTag?: 'h2' | 'h3'
 }>()
 
 const emit = defineEmits<{
@@ -24,14 +26,17 @@ const isAvailable = computed(() => book.availableCopies > 0)
     />
 
     <div class="flex flex-1 flex-col p-6">
-      <h2 class="line-clamp-2 font-display text-xl leading-[1.25] font-bold">
+      <component
+        :is="headingTag"
+        class="line-clamp-2 font-display text-xl leading-[1.25] font-bold"
+      >
         <NuxtLink
           :to="bookPageRoute(book.id)"
           :class="STRETCHED_LINK"
         >
           {{ book.title }}
         </NuxtLink>
-      </h2>
+      </component>
       <p class="mt-2 line-clamp-1 text-lg text-muted">
         {{ book.author }}<template v-if="book.year">
           · {{ book.year }}

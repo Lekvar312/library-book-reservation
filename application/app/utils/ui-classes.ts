@@ -33,3 +33,6 @@ export const STRETCHED_LINK
 
 /** Картка з розтягнутим посиланням: кільце фокусу з клавіатури, як у кнопок. */
 export const BOOK_LINK_CARD = 'has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-dark/30'
+
+/** Акцентні кольори тла (обкладинки без фото, плитки жанрів на головній). Повні назви класів — щоб Tailwind їх побачив */
+export const ACCENT_BACKGROUNDS = ['bg-yellow', 'bg-pink', 'bg-green', 'bg-lilac', 'bg-orange'] as const

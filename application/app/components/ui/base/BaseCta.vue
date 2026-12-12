@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
 import { NuxtLink } from '#components'
 import arrowIcon from '~/assets/icons/arrow-right.svg'
 import arrowMutedIcon from '~/assets/icons/arrow-right-muted.svg'
@@ -13,7 +14,7 @@ const {
   arrow = false,
   disabled = false,
 } = defineProps<{
-  to?: string
+  to?: RouteLocationRaw
   type?: 'button' | 'submit' | 'reset'
   variant?: 'primary' | 'secondary'
   size?: 'md' | 'sm'

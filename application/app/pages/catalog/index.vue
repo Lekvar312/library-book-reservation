@@ -33,8 +33,34 @@ const { $api } = useNuxtApp()
 const route = useRoute()
 const router = useRouter()
 
-const search = ref('')
+// Пошук теж живе в адресі (?q=…): з головної можна перейти одразу до результатів, посиланням можна поділитися.
+// В адресу пишемо після паузи у введенні, щоб не міняти її на кожну літеру
+function queryToSearch(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+const search = ref(queryToSearch(route.query.q))
 const debouncedSearch = useDebounced(search, SEARCH_DEBOUNCE_MS)
+/** Запит, який зараз записаний в адресі нами: так відрізняємо власні зміни адреси від зовнішніх */
+let searchInQuery = search.value.trim()
+
+watch(debouncedSearch, (value) => {
+  const q = value.trim()
+  if (q === searchInQuery) return
+  searchInQuery = q
+  router.replace({ query: { ...route.query, q: q || undefined } })
+})
+
+// Адреса змінилась ззовні (клік «Каталог» у хедері прибрав ?q, «Назад») — поле пошуку йде за нею.
+// Власні зміни пропускаємо, інакше літери, введені поки йде перехід, затерлися б
+watch(
+  () => route.query.q,
+  (value) => {
+    const q = queryToSearch(value).trim()
+    if (q === searchInQuery) return
+    searchInQuery = q
+    search.value = q
+  },
+)
 
 // Сортування живе в адресі (?sort=year-desc): посиланням можна поділитися, після оновлення сторінки порядок той самий.
 // replace, а не push: кнопка «Назад» веде зі сторінки, а не перебирає варіанти сортування.
