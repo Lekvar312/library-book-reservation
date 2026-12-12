@@ -14,6 +14,8 @@ export const BOOK_LIMITS = {
   authorMax: 200,
   genreMax: 100,
   descriptionMax: 5000,
+  /** Анотація — коротший текст із самої книги (зворот титулу чи обкладинка) */
+  annotationMax: 3000,
   /** Друкарство Гутенберга: старіших друкованих видань у бібліотеці не буде. */
   yearMin: 1450,
   copiesMax: 1000,

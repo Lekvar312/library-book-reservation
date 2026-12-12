@@ -62,6 +62,8 @@ export const books = pgTable(
     year: integer('year'),
     isbn: text('isbn').unique(BOOKS_ISBN_UNIQUE),
     description: text('description'),
+    /** Анотація з самої книги — окремо від опису бібліотеки. Абзаци розділені переносом рядка */
+    annotation: text('annotation'),
     /** Ім'я файлу фото обкладинки в каталозі завантажень (див. server/utils/covers.ts) */
     coverImage: text('cover_image'),
     totalCopies: integer('total_copies').notNull().default(DEFAULT_BOOK_COPIES),

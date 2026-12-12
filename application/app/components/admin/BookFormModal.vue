@@ -31,6 +31,7 @@ interface BookFormState {
   year: number | null
   isbn: string
   description: string
+  annotation: string
   totalCopies: number | null
 }
 
@@ -42,6 +43,7 @@ function toFormState(source: EditableBook | null): BookFormState {
     year: source?.year ?? null,
     isbn: source?.isbn ?? '',
     description: source?.description ?? '',
+    annotation: source?.annotation ?? '',
     totalCopies: source?.totalCopies ?? DEFAULT_COPIES,
   }
 }
@@ -361,6 +363,21 @@ async function onSubmit(event: FormSubmitEvent<BookData>) {
             v-model="state.description"
             :rows="4"
             autoresize
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          label="Анотація"
+          name="annotation"
+          help="Текст із самої книги. Кожен рядок — окремий абзац"
+          class="sm:col-span-2"
+        >
+          <UTextarea
+            v-model="state.annotation"
+            :rows="5"
+            autoresize
+            :maxrows="12"
             class="w-full"
           />
         </UFormField>

@@ -51,7 +51,7 @@ const isAvailable = computed(() => book.availableCopies > 0)
         >
           {{ book.genre }}
         </p>
-        <h2 class="line-clamp-2 font-display text-xl leading-[1.25] font-bold">
+        <h2 class="line-clamp-2 font-display text-xl leading-[1.25] font-bold py-0.5">
           <NuxtLink
             :to="bookPageRoute(book.id)"
             :class="STRETCHED_LINK"

@@ -148,7 +148,7 @@ export interface CatalogFilterOptions {
 
 /**
  * Книга в списку каталогу: лише поля для картки.
- * Опис (до 5000 символів) і ISBN потрібні лише на сторінці книги, тож у список не потрапляють.
+ * Опис, анотація й ISBN потрібні лише на сторінці книги, тож у список не потрапляють.
  */
 export interface CatalogBook {
   id: number
@@ -162,8 +162,11 @@ export interface CatalogBook {
   availableCopies: number
 }
 
-/** Книга на її сторінці (FR-07): поля картки, а також ISBN та опис */
+/** Книга на її сторінці (FR-07): поля картки, а також ISBN, опис і анотація */
 export interface BookDetails extends CatalogBook {
   isbn: string | null
+  /** Опис від бібліотеки: про що книга */
   description: string | null
+  /** Анотація з самої книги; абзаци розділені переносом рядка */
+  annotation: string | null
 }

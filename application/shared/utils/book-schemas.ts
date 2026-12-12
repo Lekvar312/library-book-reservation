@@ -47,6 +47,7 @@ export const bookSchema = z.object({
   year,
   isbn,
   description: optionalText(BOOK_LIMITS.descriptionMax, 'Опис занадто довгий'),
+  annotation: optionalText(BOOK_LIMITS.annotationMax, 'Анотація занадто довга'),
   totalCopies: z
     .number({ error: 'Вкажіть кількість примірників' })
     .int({ error: 'Кількість примірників має бути цілим числом' })

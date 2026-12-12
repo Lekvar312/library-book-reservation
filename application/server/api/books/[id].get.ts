@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { books } from '../../db/schema'
 
-/** Сторінка книги (FR-07): усі поля, які бачить читач, разом з ISBN та описом. Доступна гостям. */
+/** Сторінка книги (FR-07): усі поля, які бачить читач, разом з ISBN, описом і анотацією. Доступна гостям. */
 export default defineEventHandler(async (event) => {
   const { id } = await getValidatedParamsOrThrow(event, idParamsSchema)
 
@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
       year: books.year,
       isbn: books.isbn,
       description: books.description,
+      annotation: books.annotation,
       coverImage: books.coverImage,
       totalCopies: books.totalCopies,
       availableCopies: books.availableCopies,

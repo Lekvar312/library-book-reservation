@@ -13,6 +13,7 @@ import { ROLE, ROLE_LABELS, type UserRole } from '../../shared/utils/roles'
 import { hashUserPassword } from '../utils/password'
 import { loadDatabaseUrl, requireEnv } from './env'
 import * as schema from './schema'
+import { seedAnnotations } from './seed-annotations'
 import { seedBooks } from './seed-data'
 
 /** ISBN-13 українських видавництв починається з 978-617. */
@@ -83,19 +84,29 @@ async function main() {
     console.log(`${row?.inserted ? '+ створено' : '~ оновлено'} ${user.role}: ${user.email}`)
   }
 
-  const insertedBooks = await db
+  // Книга з сіду вже є — лише дописуємо анотацію, якщо її ще немає (поле з'явилось пізніше).
+  // Решту полів не чіпаємо: адміністратор міг їх відредагувати
+  const seededBooks = await db
     .insert(schema.books)
     .values(
       seedBooks.map(({ copies, taken = 0, ...book }, index) => ({
         ...book,
+        annotation: seedAnnotations[book.title]?.join('\n') ?? null,
         isbn: makeIsbn(index + 1),
         totalCopies: copies,
         availableCopies: copies - taken,
       })),
     )
-    .onConflictDoNothing({ target: schema.books.isbn })
-    .returning({ id: schema.books.id })
-  console.log(`+ книг додано: ${insertedBooks.length} (усього в сіді: ${seedBooks.length})`)
+    .onConflictDoUpdate({
+      target: schema.books.isbn,
+      set: { annotation: sql`excluded.annotation` },
+      setWhere: sql`${schema.books.annotation} IS NULL`,
+    })
+    // xmax = 0 лише для щойно вставленого рядка (не оновленого)
+    .returning({ inserted: sql<boolean>`(xmax = 0)` })
+  const insertedCount = seededBooks.filter(row => row.inserted).length
+  console.log(`+ книг додано: ${insertedCount} (усього в сіді: ${seedBooks.length})`)
+  console.log(`~ анотацій дописано: ${seededBooks.length - insertedCount}`)
 
   await db
     .insert(schema.settings)
