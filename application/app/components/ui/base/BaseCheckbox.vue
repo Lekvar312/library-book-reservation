@@ -25,7 +25,7 @@ const CHECK_ICON_SIZE = 14
     >
     <span
       aria-hidden="true"
-      class="flex size-6 shrink-0 items-center justify-center rounded-md border-3 transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-dark/40"
+      class="flex size-6 shrink-0 items-center justify-center rounded-md border-3 transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-focus"
       :class="[
         disabled ? 'border-dashed border-muted' : 'border-dark',
         model ? 'bg-yellow' : 'bg-white',

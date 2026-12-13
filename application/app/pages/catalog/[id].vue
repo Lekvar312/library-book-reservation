@@ -16,7 +16,7 @@ const EMPTY_VALUE = '—'
 const NOT_FOUND_MESSAGE = 'Книгу не знайдено'
 
 /** Плитка під обкладинкою: біла рамка з великим значенням і підписом */
-const TILE = 'flex min-w-0 flex-col gap-1 rounded-xl border-3 border-dark px-4 py-3'
+const TILE = `${BRUTAL_BORDER} flex min-w-0 flex-col gap-1 px-4 py-3`
 /** Картка в правій колонці */
 const CARD = `${BRUTAL_CARD} px-5 py-6 shadow-brutal-6 sm:px-8`
 

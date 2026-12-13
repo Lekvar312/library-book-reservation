@@ -19,12 +19,11 @@ const MONTH_BUTTON = {
   color: 'neutral',
   variant: 'outline',
   class: [
-    'size-10 justify-center rounded-xl border-3 border-dark bg-white text-dark ring-0',
-    'shadow-primary-shadow transition-shadow hover:bg-yellow hover:shadow-brutal-6 active:shadow-none',
-    'disabled:border-dashed disabled:border-muted disabled:bg-primary-background disabled:text-muted disabled:shadow-none',
+    BRUTAL_BORDER,
+    BRUTAL_DISABLED,
     FOCUS_RING,
-    // UButton сам малює обведення фокусу (focus-visible:outline-*), focus:outline-none його не перебиває
-    'focus-visible:outline-none',
+    'size-10 justify-center bg-white text-dark ring-0',
+    'shadow-primary-shadow transition-shadow hover:bg-yellow hover:shadow-brutal-6 active:shadow-none disabled:shadow-none',
   ].join(' '),
 } as const
 
@@ -47,7 +46,7 @@ const CALENDAR_UI = {
   cell: 'text-base',
   cellTrigger: [
     'm-0 h-11 w-full rounded-lg font-semibold text-dark transition-colors sm:h-12',
-    'focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-dark/40',
+    'focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-focus',
     'hover:not-data-selected:bg-primary-background',
     // Сьогодні — рамка
     'data-today:not-data-selected:text-dark data-today:not-data-selected:ring-2 data-today:not-data-selected:ring-inset data-today:not-data-selected:ring-dark',

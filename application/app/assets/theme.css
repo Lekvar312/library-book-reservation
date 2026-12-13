@@ -19,8 +19,9 @@
 
 @font-face {
   font-family: "JetBrains Mono";
+  /* Підмножина: латиниця, кирилиця, пунктуація; ваги 400–700; без кодових лігатур. Повний файл — 111 КБ, цей — 20 КБ */
   src: url("./fonts/JetBrainsMono-VariableFont_wght.woff2") format("woff2");
-  font-weight: 100 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
 }
@@ -40,14 +41,20 @@
   --color-orange: #ff7a3d;
   --color-muted: #5c5650;
   --color-primary-background: #fff4e0; /* color/paper */
+  /* Кільце фокусу з клавіатури: ring-focus, outline-focus. Один колір для всіх варіантів (focus-visible, peer, has) */
+  --color-focus: color-mix(in oklab, var(--color-dark) 40%, transparent);
 
   /* Brutal/Shadow 4 і Brutal/Shadow 6 */
   --shadow-primary-shadow: 4px 4px 0px 0px var(--color-dark);
   --shadow-brutal-6: 6px 6px 0px 0px var(--color-dark);
 
-  /* Заокруглення карток (книга, фільтри, резервування, блоки головної): клас rounded-card */
+  /* Заокруглення карток: rounded-card (через BRUTAL_CARD) */
   --radius-card: 20px;
 }
+
+/* Елемент приймає кліки: не неактивний і не в стані завантаження (aria-busy). Для hover/active кнопок:
+   interactive:hover:… не перебиває disabled:… специфічністю, бо на неактивному просто не спрацьовує */
+@custom-variant interactive (&:not(:disabled):not([aria-busy="true"]));
 
 /* Типографіка з макета */
 @utility text-label-mono {
@@ -61,12 +68,8 @@
 
 /* Дрібна мітка (рядок метаданих книги, сторінка анотації) */
 @utility text-label-mono-sm {
-  font-family: var(--font-mono);
+  @apply text-label-mono;
   font-size: 11px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 @utility text-button {
