@@ -8,6 +8,7 @@ const {
   required = false,
   disabled = false,
   invalid = false,
+  size = 'lg',
 } = defineProps<{
   modelValue: string
   placeholder?: string
@@ -16,6 +17,7 @@ const {
   required?: boolean
   disabled?: boolean
   invalid?: boolean
+  size?: ControlSize
 }>()
 
 const emit = defineEmits<{
@@ -37,8 +39,8 @@ function onInput(event: Event) {
     :placeholder="placeholder"
     :type="type"
     :aria-invalid="invalid || undefined"
-    class="w-full px-[18px] py-4 text-xl leading-[1.45] font-medium text-dark transition-[background-color,box-shadow] placeholder:text-muted focus:shadow-primary-shadow focus:outline-none"
-    :class="[BRUTAL_BORDER, BRUTAL_DISABLED, invalid ? 'bg-pink' : 'bg-white focus:bg-yellow']"
+    class="w-full font-medium text-dark transition-[background-color,box-shadow] placeholder:text-muted focus:shadow-primary-shadow focus:outline-none"
+    :class="[CONTROL_SIZE_CLASSES[size], BRUTAL_BORDER, BRUTAL_DISABLED, invalid ? 'bg-pink' : 'bg-white focus:bg-yellow']"
     @input="onInput"
   >
 </template>

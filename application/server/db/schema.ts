@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -38,6 +39,9 @@ const activeStatusesSqlList = sql.raw(ACTIVE_RESERVATION_STATUSES.map(status => 
 /** Ім'я unique-обмеження ISBN: за ним API розпізнає дубль і відповідає 409. */
 export const BOOKS_ISBN_UNIQUE = 'books_isbn_unique'
 
+/** Ім'я часткового unique-індексу FR-18: за ним сервіс розпізнає повторне резервування тієї ж книги. */
+export const RESERVATIONS_ACTIVE_USER_BOOK_UNIQUE = 'reservations_active_user_book_uniq'
+
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }
@@ -62,6 +66,8 @@ export const books = pgTable(
     year: integer('year'),
     isbn: text('isbn').unique(BOOKS_ISBN_UNIQUE),
     description: text('description'),
+    /** Анотація з самої книги — окремо від опису бібліотеки. Абзаци розділені переносом рядка */
+    annotation: text('annotation'),
     /** Ім'я файлу фото обкладинки в каталозі завантажень (див. server/utils/covers.ts) */
     coverImage: text('cover_image'),
     totalCopies: integer('total_copies').notNull().default(DEFAULT_BOOK_COPIES),
@@ -97,15 +103,22 @@ export const reservations = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
+    /** Перший день періоду користування (цілі дні, час бібліотеки) */
+    startDate: date('start_date', { mode: 'string' }).notNull(),
+    /** Останній день періоду, включно */
+    endDate: date('end_date', { mode: 'string' }).notNull(),
     /** Крайній термін, щоб забрати підтверджену книгу (FR-23) */
     expiresAt: timestamp('expires_at', { withTimezone: true }),
   },
   t => [
+    check('reservations_period_check', sql`${t.endDate} >= ${t.startDate}`),
+    // Перевірка вільних примірників на період: активні резервування книги за датами
+    index('reservations_book_period_idx').on(t.bookId, t.startDate, t.endDate),
     index('reservations_user_idx').on(t.userId),
     index('reservations_book_idx').on(t.bookId),
     index('reservations_status_idx').on(t.status),
     // FR-18: не більше одного активного резервування однієї книги на користувача
-    uniqueIndex('reservations_active_user_book_uniq')
+    uniqueIndex(RESERVATIONS_ACTIVE_USER_BOOK_UNIQUE)
       .on(t.userId, t.bookId)
       .where(sql`${t.status} IN (${activeStatusesSqlList})`),
   ],
@@ -124,8 +137,12 @@ export const settings = pgTable('settings', {
 export const DEFAULT_SETTINGS = {
   /** FR-19: ліміт активних резервувань на користувача */
   reservationLimit: 5,
-  /** FR-23: скільки днів підтверджене резервування чекає на видачу */
+  /** FR-23: скільки днів від початку періоду підтверджене резервування чекає на видачу */
   reservationTermDays: 3,
+  /** Найдовший період резервування, днів */
+  reservationMaxDays: 30,
+  /** Найпізніший початок періоду — за стільки днів від сьогодні */
+  reservationMaxAdvanceDays: 60,
 } as const
 
 export type User = typeof users.$inferSelect

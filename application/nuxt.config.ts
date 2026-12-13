@@ -55,6 +55,11 @@ export default defineNuxtConfig({
   },
   compatibilityDate: '2025-07-15',
 
+  nitro: {
+    // WebSocket-канал сповіщень (server/routes/_ws.ts)
+    experimental: { websocket: true },
+  },
+
   eslint: {
     // Єдиний стиль коду для app/, server/ і shared/: одинарні лапки, без крапки з комою, відступ 2
     config: { stylistic: true },

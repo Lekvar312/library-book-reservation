@@ -18,8 +18,8 @@ const VARIANTS = {
     :type="type"
     :aria-label="label"
     :title="label"
-    class="flex size-[52px] shrink-0 items-center justify-center shadow-primary-shadow transition-shadow hover:shadow-brutal-6 active:shadow-none"
-    :class="[BRUTAL_BORDER, BRUTAL_FOCUS, VARIANTS[variant]]"
+    class="flex size-[52px] shrink-0 items-center justify-center shadow-primary-shadow transition-shadow hover:shadow-brutal-6 active:shadow-none disabled:shadow-none"
+    :class="[BRUTAL_BORDER, BRUTAL_FOCUS, BRUTAL_DISABLED, VARIANTS[variant]]"
   >
     <slot />
   </button>

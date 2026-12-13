@@ -4,19 +4,33 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 const { user } = useUserSession()
 const logout = useLogout()
 
-const ADMIN_PANEL_TITLE = 'Адмін-панель'
+// Панель спільна для адміністратора й бібліотекаря: бібліотекар бачить лише резервування
+const isAdmin = computed(() => user.value?.role === ROLE.ADMIN)
+const panelTitle = computed(() => (isAdmin.value ? 'Адмін-панель' : 'Панель бібліотекаря'))
+const homeRoute = computed(() => (isAdmin.value ? PAGE_ROUTES.ADMIN : PAGE_ROUTES.STAFF_RESERVATIONS))
 
-const mainLinks: NavigationMenuItem[] = [
-  { label: 'Огляд', icon: 'i-lucide-layout-dashboard', to: PAGE_ROUTES.ADMIN, exact: true },
-  { label: 'Книги', icon: 'i-lucide-book-open', to: PAGE_ROUTES.ADMIN_BOOKS },
-  { label: 'Користувачі', icon: 'i-lucide-users', to: PAGE_ROUTES.ADMIN_USERS },
-]
+const reservationsLink: NavigationMenuItem = {
+  label: 'Резервування',
+  icon: 'i-lucide-bookmark-check',
+  to: PAGE_ROUTES.STAFF_RESERVATIONS,
+}
+
+const mainLinks = computed<NavigationMenuItem[]>(() =>
+  isAdmin.value
+    ? [
+        { label: 'Огляд', icon: 'i-lucide-layout-dashboard', to: PAGE_ROUTES.ADMIN, exact: true },
+        reservationsLink,
+        { label: 'Книги', icon: 'i-lucide-book-open', to: PAGE_ROUTES.ADMIN_BOOKS },
+        { label: 'Користувачі', icon: 'i-lucide-users', to: PAGE_ROUTES.ADMIN_USERS },
+      ]
+    : [reservationsLink],
+)
 
 const bottomLinks: NavigationMenuItem[] = [
   { label: 'На сайт', icon: 'i-lucide-arrow-left', to: PAGE_ROUTES.HOME },
 ]
 
-useHead({ titleTemplate: title => (title ? `${title} · ${ADMIN_PANEL_TITLE}` : ADMIN_PANEL_TITLE) })
+useHead({ titleTemplate: title => (title ? `${title} · ${panelTitle.value}` : panelTitle.value) })
 </script>
 
 <template>
@@ -27,7 +41,7 @@ useHead({ titleTemplate: title => (title ? `${title} · ${ADMIN_PANEL_TITLE}` : 
     >
       <template #header="{ collapsed }">
         <NuxtLink
-          :to="PAGE_ROUTES.ADMIN"
+          :to="homeRoute"
           class="flex items-center gap-2 font-display font-black uppercase text-highlighted"
         >
           <span
