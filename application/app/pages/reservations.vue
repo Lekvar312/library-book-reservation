@@ -34,10 +34,17 @@ watch(() => realtime.lastReservationChange, (message) => {
 
 /** Рядок, для якого читач натиснув «Скасувати» і має підтвердити */
 const confirmingId = ref<number | null>(null)
-const cancellingId = ref<number | null>(null)
+/** Резервування, чиє скасування ще виконується. Кілька одразу: читач може підтвердити наступне, не чекаючи */
+const cancellingIds = ref<number[]>([])
+
+function isCancelling(id: number): boolean {
+  return cancellingIds.value.includes(id)
+}
 
 async function cancel(reservation: ReservationDto) {
-  cancellingId.value = reservation.id
+  // Повторне підтвердження того самого рядка не надсилає другий запит
+  if (isCancelling(reservation.id)) return
+  cancellingIds.value = [...cancellingIds.value, reservation.id]
   try {
     const updated = await $api(reservationCancelRoute(reservation.id), { method: 'POST' })
     if (data.value) data.value = upsertReservation(data.value, updated)
@@ -57,8 +64,9 @@ async function cancel(reservation: ReservationDto) {
     })
   }
   finally {
-    cancellingId.value = null
-    confirmingId.value = null
+    cancellingIds.value = cancellingIds.value.filter(id => id !== reservation.id)
+    // Закриваємо підтвердження лише цього рядка: читач міг уже відкрити його в іншому
+    if (confirmingId.value === reservation.id) confirmingId.value = null
   }
 }
 
@@ -193,13 +201,13 @@ const sections = computed(() => [
 
                 <template v-if="canCancel(reservation)">
                   <div
-                    v-if="confirmingId === reservation.id"
+                    v-if="confirmingId === reservation.id || isCancelling(reservation.id)"
                     class="flex flex-wrap items-center gap-3"
                   >
                     <span class="font-medium">Скасувати резервування?</span>
                     <BaseCta
                       size="sm"
-                      :loading="cancellingId === reservation.id"
+                      :loading="isCancelling(reservation.id)"
                       @click="cancel(reservation)"
                     >
                       Так, скасувати
@@ -207,7 +215,7 @@ const sections = computed(() => [
                     <BaseCta
                       size="sm"
                       variant="secondary"
-                      :disabled="cancellingId === reservation.id"
+                      :disabled="isCancelling(reservation.id)"
                       @click="confirmingId = null"
                     >
                       Ні

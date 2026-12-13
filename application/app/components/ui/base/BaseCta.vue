@@ -28,13 +28,15 @@ const {
   loading?: boolean
 }>()
 
-const isLink = computed(() => Boolean(to) && !disabled && !loading)
+// Під час loading посилання лишається посиланням: заміна на <button> перемонтувала б елемент і скинула фокус
+const isLink = computed(() => Boolean(to) && !disabled)
 // У малій кнопці стрілка не вміщається (немає в макеті)
 const showArrow = computed(() => arrow && size === 'md' && !loading)
 
 /**
- * Під час loading клік (зокрема з клавіатури й неявне відправлення форми Enter) не доходить до обробників.
- * Слухач у фазі capture спрацьовує раніше за @click батька на тому самому елементі
+ * Під час loading клік (мишею, з клавіатури, неявне відправлення форми Enter) не доходить до обробників
+ * і не переходить за посиланням. Слухач у фазі capture спрацьовує раніше за @click батька й RouterLink
+ * на тому самому елементі. pointer-events-none не годиться: клік пройшов би крізь кнопку й забрав фокус
  */
 function blockWhileLoading(event: MouseEvent) {
   if (!loading) return
@@ -44,10 +46,18 @@ function blockWhileLoading(event: MouseEvent) {
 const ARROW_ICON_SIZE = 18
 
 const VARIANTS = {
-  primary: 'bg-yellow text-dark hover:bg-pink active:bg-yellow',
+  primary: 'bg-yellow text-dark',
   secondary: 'bg-white text-dark',
-  dark: 'bg-dark text-yellow hover:bg-pink hover:text-dark active:bg-dark active:text-yellow',
+  dark: 'bg-dark text-yellow',
 } as const
+
+/** Реакція на наведення й натискання — лише коли кнопка приймає кліки (не під час loading) */
+const INTERACTIVE = {
+  primary: 'hover:bg-pink active:bg-yellow',
+  secondary: '',
+  dark: 'hover:bg-pink hover:text-dark active:bg-dark active:text-yellow',
+} as const
+const INTERACTIVE_SHADOW = 'hover:shadow-brutal-6 active:shadow-none'
 
 const SIZES = {
   md: 'px-6 py-4',
@@ -65,8 +75,15 @@ const SIZES = {
     :aria-busy="loading || undefined"
     :data-variant="variant"
     :data-size="size"
-    class="text-button inline-flex items-center justify-center gap-2.5 whitespace-nowrap shadow-primary-shadow transition-[background-color,box-shadow] hover:shadow-brutal-6 active:shadow-none disabled:shadow-none"
-    :class="[BRUTAL_BORDER, BRUTAL_FOCUS, BRUTAL_DISABLED, VARIANTS[variant], SIZES[size], { 'pointer-events-none': loading }]"
+    class="text-button inline-flex items-center justify-center gap-2.5 whitespace-nowrap shadow-primary-shadow transition-[background-color,box-shadow] disabled:shadow-none"
+    :class="[
+      BRUTAL_BORDER,
+      BRUTAL_FOCUS,
+      BRUTAL_DISABLED,
+      VARIANTS[variant],
+      SIZES[size],
+      loading ? 'cursor-wait' : [INTERACTIVE[variant], INTERACTIVE_SHADOW],
+    ]"
     @click.capture="blockWhileLoading"
   >
     <slot />
