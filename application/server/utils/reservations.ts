@@ -120,12 +120,12 @@ const ACTIVE_STATUSES_SQL = sql.raw(ACTIVE_RESERVATION_STATUSES.map(status => `'
 
 /**
  * Умова «резервування r займає примірник у день day».
- * Видана й не повернена книга займає примірник і після кінця періоду — до сьогодні включно.
+ * Видана книга, яку не повернули вчасно, займає примірник на всі дні до повернення: коли її повернуть, невідомо.
  */
 function occupiesDay(day: SQL, today: IsoDate): SQL {
   return sql`r.status IN (${ACTIVE_STATUSES_SQL})
     AND r.start_date <= ${day}
-    AND ${day} <= CASE WHEN r.status = 'issued' THEN GREATEST(r.end_date, ${today}::date) ELSE r.end_date END`
+    AND ${day} <= CASE WHEN r.status = 'issued' AND r.end_date < ${today}::date THEN ${FAR_FUTURE}::date ELSE r.end_date END`
 }
 
 /** Скільки примірників книги вільно сьогодні — вираз для UPDATE books. */
@@ -181,12 +181,37 @@ export async function refreshAvailableCopies(
   bookIds?: number[],
 ): Promise<{ bookId: number, availableCopies: number }[]> {
   if (bookIds?.length === 0) return []
-  const free = freeTodaySql(sql`${books.totalCopies}`, libraryToday(now))
+  const byIds = bookIds ? inArray(books.id, bookIds) : undefined
+  // Власна транзакція (у транзакції виклику — savepoint): блокування рядків тримається до UPDATE.
+  return db.transaction(async (tx) => {
+    // Спершу блокуємо рядки книг окремим запитом. Інакше UPDATE, дочекавшись блокування паралельної
+    // транзакції, порахував би підзапит зі знімком, зробленим до її коміту (READ COMMITTED), і записав
+    // застаріле значення. Новий запит після блокування бачить усі закомічені зміни.
+    // Порядок за id — той самий у всіх, хто блокує кілька книг, тож взаємного блокування не буде.
+    await tx.select({ id: books.id }).from(books).where(byIds).orderBy(books.id).for('update')
+    const free = freeTodaySql(sql`${books.totalCopies}`, libraryToday(now))
+    return tx
+      .update(books)
+      .set({ availableCopies: free })
+      .where(and(byIds, sql`${books.availableCopies} <> ${free}`))
+      .returning({ bookId: books.id, availableCopies: books.availableCopies })
+  })
+}
+
+/**
+ * Книги, видача яких стала простроченою в день day (кінець періоду — напередодні). З цього дня видача
+ * займає примірник на всі майбутні дні, тож календарі книги змінюються, хоча вільні сьогодні — ні.
+ */
+export async function listBooksWithLoansOverdueFrom(
+  db: Executor,
+  day: IsoDate,
+): Promise<{ bookId: number, availableCopies: number }[]> {
   return db
-    .update(books)
-    .set({ availableCopies: free })
-    .where(and(bookIds ? inArray(books.id, bookIds) : undefined, sql`${books.availableCopies} <> ${free}`))
-    .returning({ bookId: books.id, availableCopies: books.availableCopies })
+    .selectDistinct({ bookId: books.id, availableCopies: books.availableCopies })
+    .from(reservations)
+    .innerJoin(books, eq(reservations.bookId, books.id))
+    .where(and(eq(reservations.status, 'issued'), eq(reservations.endDate, addDays(day, -1))))
+    .orderBy(books.id)
 }
 
 /** Оновлює й повертає кількість вільних сьогодні примірників однієї книги. */
