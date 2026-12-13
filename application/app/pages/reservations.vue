@@ -34,10 +34,11 @@ watch(() => realtime.lastReservationChange, (message) => {
 
 /** Рядок, для якого читач натиснув «Скасувати» і має підтвердити */
 const confirmingId = ref<number | null>(null)
-const cancellingId = ref<number | null>(null)
+/** Резервування, чиє скасування ще виконується. Кілька одразу: читач може підтвердити наступне, не чекаючи */
+const cancellingIds = ref(new Set<number>())
 
 async function cancel(reservation: ReservationDto) {
-  cancellingId.value = reservation.id
+  cancellingIds.value.add(reservation.id)
   try {
     const updated = await $api(reservationCancelRoute(reservation.id), { method: 'POST' })
     if (data.value) data.value = upsertReservation(data.value, updated)
@@ -57,8 +58,9 @@ async function cancel(reservation: ReservationDto) {
     })
   }
   finally {
-    cancellingId.value = null
-    confirmingId.value = null
+    cancellingIds.value.delete(reservation.id)
+    // Закриваємо підтвердження лише цього рядка: читач міг уже відкрити його в іншому
+    if (confirmingId.value === reservation.id) confirmingId.value = null
   }
 }
 
@@ -115,7 +117,8 @@ const sections = computed(() => [
 
     <p
       v-else-if="status === 'success' && reservations.length === 0"
-      class="rounded-[20px] border-3 border-dark bg-white px-6 py-10 text-center text-lg font-medium shadow-brutal-6"
+      class="bg-white px-6 py-10 text-center text-lg font-medium shadow-brutal-6"
+      :class="BRUTAL_CARD"
     >
       Ти ще нічого не резервував. Обери книгу в
       <NuxtLink
@@ -156,7 +159,8 @@ const sections = computed(() => [
             <li
               v-for="reservation in section.items"
               :key="reservation.id"
-              class="flex flex-col gap-4 rounded-[20px] border-3 border-dark bg-white p-5 shadow-brutal-6 sm:flex-row sm:items-center sm:p-6"
+              class="flex flex-col gap-4 bg-white p-5 shadow-brutal-6 sm:flex-row sm:items-center sm:p-6"
+              :class="BRUTAL_CARD"
             >
               <div class="min-w-0 flex-1">
                 <p class="text-label-mono mb-2 text-muted">
@@ -191,13 +195,13 @@ const sections = computed(() => [
 
                 <template v-if="canCancel(reservation)">
                   <div
-                    v-if="confirmingId === reservation.id"
+                    v-if="confirmingId === reservation.id || cancellingIds.has(reservation.id)"
                     class="flex flex-wrap items-center gap-3"
                   >
                     <span class="font-medium">Скасувати резервування?</span>
                     <BaseCta
                       size="sm"
-                      :disabled="cancellingId === reservation.id"
+                      :loading="cancellingIds.has(reservation.id)"
                       @click="cancel(reservation)"
                     >
                       Так, скасувати
@@ -205,7 +209,7 @@ const sections = computed(() => [
                     <BaseCta
                       size="sm"
                       variant="secondary"
-                      :disabled="cancellingId === reservation.id"
+                      :disabled="cancellingIds.has(reservation.id)"
                       @click="confirmingId = null"
                     >
                       Ні

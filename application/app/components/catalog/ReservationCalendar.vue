@@ -19,10 +19,11 @@ const MONTH_BUTTON = {
   color: 'neutral',
   variant: 'outline',
   class: [
-    'size-10 justify-center rounded-xl border-3 border-dark bg-white text-dark ring-0',
-    'shadow-primary-shadow transition-shadow hover:bg-yellow hover:shadow-brutal-6 active:shadow-none',
-    'disabled:border-dashed disabled:border-muted disabled:bg-primary-background disabled:text-muted disabled:shadow-none',
-    'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dark/30',
+    BRUTAL_BORDER,
+    BRUTAL_DISABLED,
+    FOCUS_RING,
+    'size-10 justify-center bg-white text-dark ring-0',
+    'shadow-primary-shadow transition-shadow hover:bg-yellow hover:shadow-brutal-6 active:shadow-none disabled:shadow-none',
   ].join(' '),
 } as const
 
@@ -45,7 +46,7 @@ const CALENDAR_UI = {
   cell: 'text-base',
   cellTrigger: [
     'm-0 h-11 w-full rounded-lg font-semibold text-dark transition-colors sm:h-12',
-    'focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-dark/40',
+    'focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-focus',
     'hover:not-data-selected:bg-primary-background',
     // Сьогодні — рамка
     'data-today:not-data-selected:text-dark data-today:not-data-selected:ring-2 data-today:not-data-selected:ring-inset data-today:not-data-selected:ring-dark',
@@ -118,6 +119,9 @@ const selectedLength = computed(() =>
   selected.value ? pluralize(periodLength(selected.value.startDate, selected.value.endDate), DAY_FORMS) : null,
 )
 
+/** Запит резервування виконується: вибір періоду не змінюється, щоб після успіху не скинути новий */
+const isSubmitting = computed(() => isPending(book.id))
+
 const isFullyBooked = computed(() => calendar.value?.days.every(day => day.free === 0) ?? false)
 
 function resetSelection() {
@@ -144,7 +148,10 @@ async function submit() {
     </BaseAlert>
 
     <template v-else-if="calendar">
-      <div class="rounded-[20px] border-3 border-dark bg-white p-4 shadow-primary-shadow sm:p-6">
+      <div
+        class="bg-white p-4 shadow-primary-shadow sm:p-6"
+        :class="BRUTAL_CARD"
+      >
         <UCalendar
           v-model="range"
           range
@@ -163,6 +170,7 @@ async function submit() {
           :week-starts-on="1"
           :year-controls="false"
           :view-control="false"
+          :readonly="isSubmitting"
           fixed-weeks
           @update:start-value="startValue = $event"
         >
@@ -255,9 +263,9 @@ async function submit() {
 
         <div class="flex shrink-0 items-center gap-4">
           <button
-            v-if="selected"
+            v-if="selected && !isSubmitting"
             type="button"
-            class="font-semibold underline underline-offset-4"
+            :class="TEXT_BUTTON"
             @click="resetSelection"
           >
             Скинути
@@ -265,7 +273,8 @@ async function submit() {
           <BaseCta
             variant="dark"
             arrow
-            :disabled="!selected || isPending(book.id)"
+            :disabled="!selected"
+            :loading="isSubmitting"
             class="w-full sm:w-auto"
             @click="submit"
           >

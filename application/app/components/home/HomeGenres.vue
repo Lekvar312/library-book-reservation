@@ -51,8 +51,8 @@ function genreLink(genre: string) {
       >
         <NuxtLink
           :to="genreLink(genre.value)"
-          class="flex h-full min-h-32 flex-col justify-between gap-4 rounded-[20px] border-3 border-dark p-5 shadow-primary-shadow transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-brutal-6 active:translate-y-0 active:shadow-none md:min-h-40 md:p-6"
-          :class="[ACCENT_BACKGROUNDS[index % ACCENT_BACKGROUNDS.length], BRUTAL_FOCUS]"
+          class="flex h-full min-h-32 flex-col justify-between gap-4 p-5 shadow-primary-shadow transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-brutal-6 active:translate-y-0 active:shadow-none md:min-h-40 md:p-6"
+          :class="[BRUTAL_CARD, ACCENT_BACKGROUNDS[index % ACCENT_BACKGROUNDS.length], BRUTAL_FOCUS]"
         >
           <span class="font-display text-lg leading-[1.15] font-black break-words uppercase md:text-2xl">
             {{ genre.value }}

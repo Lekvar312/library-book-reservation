@@ -101,7 +101,7 @@ async function main() {
     .onConflictDoUpdate({
       target: schema.books.isbn,
       set: { annotation: sql`excluded.annotation` },
-      setWhere: sql`${schema.books.annotation} IS NULL`,
+      setWhere: sql`${schema.books.annotation} IS NULL AND excluded.annotation IS NOT NULL`,
     })
     // xmax = 0 лише для щойно вставленого рядка (не оновленого)
     .returning({ inserted: sql<boolean>`(xmax = 0)` })

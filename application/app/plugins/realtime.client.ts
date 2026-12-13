@@ -115,7 +115,8 @@ export default defineNuxtPlugin((nuxtApp) => {
       stopPing()
 
       if (event.code === REALTIME_REAUTH_CLOSE_CODE) {
-        // Змінилися роль чи блокування: спершу оновлюємо сесію, далі підключаємося з новими правами
+        // Змінилися роль чи блокування: перечитуємо сесію (сервер бере роль з БД, server/plugins/session-user.ts),
+        // далі підключаємося з новими правами
         await refreshSession()
         // Якщо зміна сесії вже перепідключила (watch нижче), друге з'єднання не потрібне
         if (!socket) scheduleReconnect(0)

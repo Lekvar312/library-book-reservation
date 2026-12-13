@@ -47,7 +47,7 @@ const isLibrarian = computed(() => user.value?.role === ROLE.LIBRARIAN)
           </BaseCta>
           <button
             type="button"
-            class="font-semibold underline underline-offset-4"
+            :class="TEXT_BUTTON"
             @click="logout"
           >
             Вийти

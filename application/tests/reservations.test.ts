@@ -5,6 +5,7 @@ import {
   createReservation,
   expireOverdueReservations,
   getBookCalendar,
+  listBooksWithLoansOverdueFrom,
   maxFutureOccupancy,
   refreshAvailableCopies,
   ReservationError,
@@ -272,15 +273,42 @@ describe('changeReservationStatus', () => {
     expect(await getAvailableCopies(db, book.id)).toBe(1)
   })
 
-  it('видана й не повернена вчасно книга займає примірник і після кінця періоду', async () => {
+  it('видана книга, термін якої не минув, займає примірник лише до кінця періоду', async () => {
     const { librarian, book, reservation } = await reserved(TODAY, '2026-12-16')
     await changeReservationStatus(db, reservation.id, 'confirmed', staff(librarian.id), NOW)
     await changeReservationStatus(db, reservation.id, 'issued', staff(librarian.id), NOW)
 
-    const calendar = await getBookCalendar(db, book.id, later(5))
+    const calendar = await getBookCalendar(db, book.id, NOW)
 
-    expect(calendar.days[0]).toEqual({ date: '2026-12-19', free: 0 })
-    expect(calendar.days[1]!.free).toBe(1)
+    expect(calendar.days.find(day => day.date === '2026-12-16')!.free).toBe(0)
+    expect(calendar.days.find(day => day.date === '2026-12-17')!.free).toBe(1)
+  })
+
+  it('видана й не повернена вчасно книга займає примірник на всі дні до повернення', async () => {
+    const { librarian, book, reservation } = await reserved(TODAY, '2026-12-16')
+    await changeReservationStatus(db, reservation.id, 'confirmed', staff(librarian.id), NOW)
+    await changeReservationStatus(db, reservation.id, 'issued', staff(librarian.id), NOW)
+
+    const overdue = await getBookCalendar(db, book.id, later(5))
+    expect(overdue.days[0]).toEqual({ date: '2026-12-19', free: 0 })
+    expect(overdue.days.every(day => day.free === 0)).toBe(true)
+
+    await changeReservationStatus(db, reservation.id, 'returned', staff(librarian.id), later(5))
+
+    const afterReturn = await getBookCalendar(db, book.id, later(5))
+    expect(afterReturn.days.every(day => day.free === 1)).toBe(true)
+  })
+
+  it('прострочену видану книгу не можна зарезервувати на майбутні дні, доки її не повернуть', async () => {
+    const { librarian, book, reservation } = await reserved(TODAY, '2026-12-16')
+    await changeReservationStatus(db, reservation.id, 'confirmed', staff(librarian.id), NOW)
+    await changeReservationStatus(db, reservation.id, 'issued', staff(librarian.id), NOW)
+    const other = await createUser(db)
+
+    await expectReservationError(reserve(other.id, book.id, '2026-12-25', '2026-12-27', later(5)), 'NO_COPIES')
+
+    await changeReservationStatus(db, reservation.id, 'returned', staff(librarian.id), later(5))
+    await expect(reserve(other.id, book.id, '2026-12-25', '2026-12-27', later(5))).resolves.toBeDefined()
   })
 
   it('читач скасовує своє резервування, і примірник звільняється (FR-21, FR-24)', async () => {
@@ -343,6 +371,22 @@ describe('changeReservationStatus', () => {
     expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
     expect(await getAvailableCopies(db, book.id)).toBe(1)
   })
+
+  it('скасування одночасно з новим резервуванням дає правильні вільні сьогодні', async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const [first, second] = [await createUser(db), await createUser(db)]
+      const book = await createBook(db, 2)
+      const { reservation } = await reserve(first.id, book.id)
+
+      await Promise.all([
+        changeReservationStatus(db, reservation.id, 'cancelled', owner(first.id), NOW),
+        reserve(second.id, book.id),
+      ])
+
+      // Скасоване звільнило примірник, нове зайняло: з двох вільний один
+      expect(await getAvailableCopies(db, book.id)).toBe(1)
+    }
+  })
 })
 
 describe('expireOverdueReservations', () => {
@@ -398,5 +442,45 @@ describe('вільні примірники з часом', () => {
     await reserve(c.id, book.id, '2026-12-22', '2026-12-23')
 
     expect(await maxFutureOccupancy(db, book.id, NOW)).toBe(2)
+  })
+
+  it('прострочена видача може зайняти більше примірників, ніж є: тому адмін перевіряє лише зменшення кількості', async () => {
+    const [reader, other] = [await createUser(db), await createUser(db)]
+    const librarian = await createUser(db, { role: 'librarian' })
+    const book = await createBook(db, 1)
+    const { reservation } = await reserve(reader.id, book.id, TODAY, '2026-12-16')
+    await changeReservationStatus(db, reservation.id, 'confirmed', staff(librarian.id), NOW)
+    await changeReservationStatus(db, reservation.id, 'issued', staff(librarian.id), NOW)
+    // Поки видача не прострочена, майбутні дні вільні
+    await reserve(other.id, book.id, '2026-12-18', '2026-12-20', NOW)
+
+    expect(await maxFutureOccupancy(db, book.id, later(3))).toBe(2)
+  })
+})
+
+describe('listBooksWithLoansOverdueFrom', () => {
+  async function issued(endDate: string) {
+    const user = await createUser(db)
+    const librarian = await createUser(db, { role: 'librarian' })
+    const book = await createBook(db, 1)
+    const { reservation } = await reserve(user.id, book.id, TODAY, endDate)
+    await changeReservationStatus(db, reservation.id, 'confirmed', staff(librarian.id), NOW)
+    await changeReservationStatus(db, reservation.id, 'issued', staff(librarian.id), NOW)
+    return { librarian, book, reservation }
+  }
+
+  it('повертає книги, видача яких стала простроченою саме цього дня', async () => {
+    const { book } = await issued('2026-12-16')
+
+    expect(await listBooksWithLoansOverdueFrom(db, '2026-12-16')).toEqual([])
+    expect(await listBooksWithLoansOverdueFrom(db, '2026-12-17')).toEqual([{ bookId: book.id, availableCopies: 0 }])
+    expect(await listBooksWithLoansOverdueFrom(db, '2026-12-18')).toEqual([])
+  })
+
+  it('не повертає книгу, яку вже повернули', async () => {
+    const { librarian, reservation } = await issued('2026-12-16')
+    await changeReservationStatus(db, reservation.id, 'returned', staff(librarian.id), later(2))
+
+    expect(await listBooksWithLoansOverdueFrom(db, '2026-12-17')).toEqual([])
   })
 })

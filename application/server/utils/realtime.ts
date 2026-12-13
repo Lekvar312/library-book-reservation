@@ -27,6 +27,13 @@ export function subscribePeer(peer: Peer, topic: string): void {
   peers.add(peer)
 }
 
+export function unsubscribePeerFrom(peer: Peer, topic: string): void {
+  const peers = subscribers.get(topic)
+  if (!peers) return
+  peers.delete(peer)
+  if (peers.size === 0) subscribers.delete(topic)
+}
+
 export function unsubscribePeer(peer: Peer): void {
   for (const [topic, peers] of subscribers) {
     peers.delete(peer)

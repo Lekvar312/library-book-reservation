@@ -124,7 +124,8 @@ watch(() => filters.value.yearTo, (year) => {
 <template>
   <section
     :aria-labelledby="titleId"
-    class="flex flex-col gap-5 rounded-[20px] border-3 border-dark bg-white p-5 shadow-brutal-6"
+    class="flex flex-col gap-5 bg-white p-5 shadow-brutal-6"
+    :class="BRUTAL_CARD"
   >
     <div class="flex min-h-7 items-center justify-between gap-3">
       <h2
@@ -143,7 +144,7 @@ watch(() => filters.value.yearTo, (year) => {
       <button
         v-if="canReset"
         type="button"
-        class="font-semibold underline underline-offset-4"
+        :class="TEXT_BUTTON"
         @click="resetAll"
       >
         Скинути
@@ -211,7 +212,8 @@ watch(() => filters.value.yearTo, (year) => {
         <button
           v-if="canToggleGenres"
           type="button"
-          class="mt-3 font-semibold underline underline-offset-4"
+          class="mt-3"
+          :class="TEXT_BUTTON"
           :aria-expanded="showAllGenres"
           @click="showAllGenres = !showAllGenres"
         >

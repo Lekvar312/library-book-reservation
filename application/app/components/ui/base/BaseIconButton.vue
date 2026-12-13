@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Квадратна кнопка з іконкою (Figma: Form kit → Icon Button). Підпис для читачів екрана обов'язковий
-const { label, variant = 'secondary', type = 'button' } = defineProps<{
+const { label, variant = 'secondary', type = 'button', disabled = false } = defineProps<{
   label: string
   variant?: 'primary' | 'secondary' | 'dark'
   type?: 'button' | 'submit'
+  disabled?: boolean
 }>()
 
 const VARIANTS = {
@@ -16,6 +17,7 @@ const VARIANTS = {
 <template>
   <button
     :type="type"
+    :disabled="disabled"
     :aria-label="label"
     :title="label"
     class="flex size-[52px] shrink-0 items-center justify-center shadow-primary-shadow transition-shadow hover:shadow-brutal-6 active:shadow-none disabled:shadow-none"

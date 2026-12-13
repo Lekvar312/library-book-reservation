@@ -70,8 +70,9 @@ function onKeydown(event: KeyboardEvent, index: number) {
         :tabindex="model === option.value ? 0 : -1"
         :aria-label="iconOnly ? option.label : undefined"
         :title="iconOnly ? option.label : undefined"
-        class="flex flex-1 items-center justify-center gap-2 rounded-[10px] leading-[1.5] font-bold whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-3 focus-visible:ring-dark/40"
+        class="flex flex-1 items-center justify-center gap-2 rounded-[10px] leading-[1.5] font-bold whitespace-nowrap transition-colors"
         :class="[
+          FOCUS_RING,
           iconOnly ? ICON_SEGMENT_PADDING[size] : SEGMENT_PADDING[size],
           model === option.value ? 'bg-dark text-yellow' : 'text-dark hover:bg-primary-background',
         ]"

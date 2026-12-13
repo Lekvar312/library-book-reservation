@@ -50,7 +50,8 @@ const hint = computed(() => strength.value?.label ?? message)
     <template #trailing="{ id: inputId }">
       <button
         type="button"
-        class="flex size-8 shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-dark"
+        class="flex size-8 shrink-0 items-center justify-center rounded-lg"
+        :class="FOCUS_RING"
         :aria-label="isPasswordVisible ? 'Сховати пароль' : 'Показати пароль'"
         :aria-pressed="isPasswordVisible"
         :aria-controls="inputId"

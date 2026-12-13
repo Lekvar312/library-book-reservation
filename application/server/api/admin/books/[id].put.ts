@@ -3,24 +3,33 @@ import { books, BOOKS_ISBN_UNIQUE } from '../../../db/schema'
 
 /**
  * FR-12, FR-14: редагування книги та кількості примірників.
- * Загальна кількість не може бути меншою, ніж примірників зайнято одночасно в будь-який день від сьогодні
- * (видані й заброньовані на майбутні дати). Рядок книги блокується до кінця транзакції, тож паралельне
+ * Зменшити загальну кількість можна лише до кількості примірників, зайнятих одночасно в будь-який день
+ * від сьогодні (видані й заброньовані на майбутні дати). Перевірка — лише при зменшенні: прострочена видача
+ * може зайняти більше примірників, ніж є, але через це не можна забороняти інші правки книги (назву тощо).
+ * Рядок книги блокується до кінця транзакції, тож паралельне
  * резервування не проскочить між перевіркою й оновленням (NFR-10). Вільні сьогодні перераховуються
- * в тому ж UPDATE.
+ * в тому ж UPDATE. Після коміту нова кількість розсилається через WebSocket: відкриті каталоги й календарі
+ * оновлюються без перезавантаження.
  */
 export default defineEventHandler(async (event) => {
   const { id } = await getValidatedParamsOrThrow(event, idParamsSchema)
   const data = await readValidatedBodyOrThrow(event, bookSchema)
 
-  return useDb().transaction(async (tx) => {
-    const [current] = await tx.select({ id: books.id }).from(books).where(eq(books.id, id)).for('update')
+  const book = await useDb().transaction(async (tx) => {
+    const [current] = await tx
+      .select({ totalCopies: books.totalCopies })
+      .from(books)
+      .where(eq(books.id, id))
+      .for('update')
     if (!current) {
       throw httpError(HTTP_STATUS.NOT_FOUND, ERROR_MESSAGES.BOOK_NOT_FOUND)
     }
 
-    const takenCopies = await maxFutureOccupancy(tx, id)
-    if (data.totalCopies < takenCopies) {
-      throw httpError(HTTP_STATUS.CONFLICT, copiesBelowTakenMessage(takenCopies), { field: BOOK_FIELDS.TOTAL_COPIES })
+    if (data.totalCopies < current.totalCopies) {
+      const takenCopies = await maxFutureOccupancy(tx, id)
+      if (data.totalCopies < takenCopies) {
+        throw httpError(HTTP_STATUS.CONFLICT, copiesBelowTakenMessage(takenCopies), { field: BOOK_FIELDS.TOTAL_COPIES })
+      }
     }
 
     try {
@@ -38,4 +47,7 @@ export default defineEventHandler(async (event) => {
       throw error
     }
   })
+
+  publishBookAvailability(book.id, book.availableCopies)
+  return book
 })
