@@ -45,7 +45,8 @@ const STEPS = [
       <li
         v-for="(step, index) in STEPS"
         :key="step.title"
-        class="flex flex-col gap-5 rounded-[20px] border-3 border-dark bg-white p-6 shadow-brutal-6 md:p-8"
+        class="flex flex-col gap-5 bg-white p-6 shadow-brutal-6 md:p-8"
+        :class="BRUTAL_CARD"
       >
         <span
           aria-hidden="true"
@@ -63,7 +64,10 @@ const STEPS = [
       </li>
     </ol>
 
-    <div class="mt-12 flex flex-col items-start gap-6 rounded-[20px] border-3 border-dark bg-dark p-8 text-primary-background md:mt-16 md:flex-row md:items-center md:justify-between md:p-10">
+    <div
+      class="mt-12 flex flex-col items-start gap-6 bg-dark p-8 text-primary-background md:mt-16 md:flex-row md:items-center md:justify-between md:p-10"
+      :class="BRUTAL_CARD"
+    >
       <div>
         <p class="font-display text-2xl leading-[1.15] font-black uppercase md:text-3xl">
           {{ loggedIn ? 'Час обрати наступну книгу' : 'Готові почати читати?' }}

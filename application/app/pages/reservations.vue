@@ -115,7 +115,8 @@ const sections = computed(() => [
 
     <p
       v-else-if="status === 'success' && reservations.length === 0"
-      class="rounded-[20px] border-3 border-dark bg-white px-6 py-10 text-center text-lg font-medium shadow-brutal-6"
+      class="bg-white px-6 py-10 text-center text-lg font-medium shadow-brutal-6"
+      :class="BRUTAL_CARD"
     >
       Ти ще нічого не резервував. Обери книгу в
       <NuxtLink
@@ -156,7 +157,8 @@ const sections = computed(() => [
             <li
               v-for="reservation in section.items"
               :key="reservation.id"
-              class="flex flex-col gap-4 rounded-[20px] border-3 border-dark bg-white p-5 shadow-brutal-6 sm:flex-row sm:items-center sm:p-6"
+              class="flex flex-col gap-4 bg-white p-5 shadow-brutal-6 sm:flex-row sm:items-center sm:p-6"
+              :class="BRUTAL_CARD"
             >
               <div class="min-w-0 flex-1">
                 <p class="text-label-mono mb-2 text-muted">
@@ -197,7 +199,7 @@ const sections = computed(() => [
                     <span class="font-medium">Скасувати резервування?</span>
                     <BaseCta
                       size="sm"
-                      :disabled="cancellingId === reservation.id"
+                      :loading="cancellingId === reservation.id"
                       @click="cancel(reservation)"
                     >
                       Так, скасувати

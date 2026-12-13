@@ -63,7 +63,8 @@ function clearHeight(el: Element) {
       <button
         :id="buttonId"
         type="button"
-        class="flex w-full items-center justify-between gap-3 rounded-lg py-1 text-left focus:outline-none focus-visible:ring-3 focus-visible:ring-dark/40"
+        class="flex w-full items-center justify-between gap-3 rounded-lg py-1 text-left"
+        :class="FOCUS_RING"
         :aria-expanded="isOpen"
         :aria-controls="panelId"
         @click="toggle"

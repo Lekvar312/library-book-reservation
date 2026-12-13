@@ -18,7 +18,7 @@ const NOT_FOUND_MESSAGE = 'Книгу не знайдено'
 /** Плитка під обкладинкою: біла рамка з великим значенням і підписом */
 const TILE = 'flex min-w-0 flex-col gap-1 rounded-xl border-3 border-dark px-4 py-3'
 /** Картка в правій колонці */
-const CARD = 'rounded-[20px] border-3 border-dark px-5 py-6 shadow-brutal-6 sm:px-8'
+const CARD = `${BRUTAL_CARD} px-5 py-6 shadow-brutal-6 sm:px-8`
 
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
@@ -132,7 +132,8 @@ useSeoMeta({ description: metaDescription })
         <BookCover
           :book="book"
           size="page"
-          class="overflow-hidden rounded-[20px] border-3 border-dark shadow-brutal-6"
+          class="overflow-hidden shadow-brutal-6"
+          :class="BRUTAL_CARD"
         />
 
         <ul class="mt-6 grid grid-cols-3 gap-3">
@@ -141,11 +142,11 @@ useSeoMeta({ description: metaDescription })
             :class="[TILE, 'bg-white']"
           >
             <span class="font-display text-xl leading-tight font-black">{{ book.year }}</span>
-            <span class="text-label-mono truncate text-[11px] text-muted">Рік</span>
+            <span class="text-label-mono-sm truncate text-muted">Рік</span>
           </li>
           <li :class="[TILE, 'bg-white']">
             <span class="font-display text-xl leading-tight font-black">{{ book.totalCopies }}</span>
-            <span class="text-label-mono truncate text-[11px] text-muted">{{ pluralWord(book.totalCopies, COPY_FORMS) }}</span>
+            <span class="text-label-mono-sm truncate text-muted">{{ pluralWord(book.totalCopies, COPY_FORMS) }}</span>
           </li>
           <li
             v-if="annotation"
@@ -165,7 +166,7 @@ useSeoMeta({ description: metaDescription })
                 />
                 <span class="truncate">Анотація</span>
               </span>
-              <span class="text-label-mono truncate text-[11px]">Гортати →</span>
+              <span class="text-label-mono-sm truncate">Гортати →</span>
             </button>
           </li>
         </ul>
@@ -220,7 +221,7 @@ useSeoMeta({ description: metaDescription })
             >
               Про видання
             </h2>
-            <p class="text-label-mono shrink-0 text-[11px] text-muted">
+            <p class="text-label-mono-sm shrink-0 text-muted">
               {{ formatBookNumber(book.id) }}
             </p>
           </div>

@@ -22,7 +22,7 @@ const MONTH_BUTTON = {
     'size-10 justify-center rounded-xl border-3 border-dark bg-white text-dark ring-0',
     'shadow-primary-shadow transition-shadow hover:bg-yellow hover:shadow-brutal-6 active:shadow-none',
     'disabled:border-dashed disabled:border-muted disabled:bg-primary-background disabled:text-muted disabled:shadow-none',
-    'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dark/30',
+    'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dark/40',
   ].join(' '),
 } as const
 
@@ -144,7 +144,10 @@ async function submit() {
     </BaseAlert>
 
     <template v-else-if="calendar">
-      <div class="rounded-[20px] border-3 border-dark bg-white p-4 shadow-primary-shadow sm:p-6">
+      <div
+        class="bg-white p-4 shadow-primary-shadow sm:p-6"
+        :class="BRUTAL_CARD"
+      >
         <UCalendar
           v-model="range"
           range
@@ -257,7 +260,7 @@ async function submit() {
           <button
             v-if="selected"
             type="button"
-            class="font-semibold underline underline-offset-4"
+            :class="TEXT_BUTTON"
             @click="resetSelection"
           >
             Скинути
@@ -265,7 +268,8 @@ async function submit() {
           <BaseCta
             variant="dark"
             arrow
-            :disabled="!selected || isPending(book.id)"
+            :disabled="!selected"
+            :loading="isPending(book.id)"
             class="w-full sm:w-auto"
             @click="submit"
           >

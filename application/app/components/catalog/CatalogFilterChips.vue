@@ -50,8 +50,8 @@ const chips = computed<Chip[]>(() => {
     >
       <button
         type="button"
-        class="flex items-center gap-2 bg-white transition-colors hover:bg-yellow focus:outline-none focus-visible:ring-3 focus-visible:ring-dark/40"
-        :class="MONO_PILL"
+        class="flex items-center gap-2 bg-white transition-colors hover:bg-yellow"
+        :class="[MONO_PILL, FOCUS_RING]"
         :aria-label="`Прибрати фільтр «${chip.label}»`"
         @click="chip.remove"
       >

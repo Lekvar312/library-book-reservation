@@ -17,8 +17,8 @@ const emit = defineEmits<{
 
 <template>
   <article
-    class="relative flex h-full flex-col overflow-hidden rounded-[20px] border-3 border-dark bg-white shadow-brutal-6"
-    :class="BOOK_LINK_CARD"
+    class="relative flex h-full flex-col overflow-hidden bg-white shadow-brutal-6"
+    :class="[BRUTAL_CARD, BOOK_LINK_CARD]"
   >
     <BookCover
       :book="book"

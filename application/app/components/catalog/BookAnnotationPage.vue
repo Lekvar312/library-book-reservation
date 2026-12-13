@@ -67,7 +67,7 @@ defineExpose({ countTextPages })
   >
     <template v-if="!isBlank">
       <p
-        class="text-label-mono flex min-h-4 text-[11px] text-muted"
+        class="text-label-mono-sm flex min-h-4 text-muted"
         :class="side === 'left' ? 'justify-start' : 'justify-end'"
       >
         <span
@@ -102,7 +102,7 @@ defineExpose({ countTextPages })
               :key="item.label"
               class="flex gap-3 text-sm"
             >
-              <dt class="text-label-mono w-28 shrink-0 pt-px text-[11px] text-muted">
+              <dt class="text-label-mono-sm w-28 shrink-0 pt-px text-muted">
                 {{ item.label }}
               </dt>
               <dd class="min-w-0 break-words">
@@ -139,7 +139,7 @@ defineExpose({ countTextPages })
       </div>
 
       <p
-        class="text-label-mono mt-3 flex min-h-4 text-[11px]"
+        class="text-label-mono-sm mt-3 flex min-h-4"
         :class="side === 'left' ? 'justify-start' : 'justify-end'"
       >
         <span v-if="!isImprint">{{ index + 1 }}</span>

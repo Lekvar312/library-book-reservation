@@ -179,7 +179,7 @@ async function onSubmit(data: LoginInput | RegisterInput, { setErrors }: FormCon
             <BaseCta
               type="submit"
               arrow
-              :disabled="pending"
+              :loading="pending"
               class="w-full sm:w-auto"
             >
               {{ pending ? PENDING_LABEL : config.submitLabel }}

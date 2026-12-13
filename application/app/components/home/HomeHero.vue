@@ -105,8 +105,8 @@ const DECOR_COVERS = [
       <div
         v-for="cover in DECOR_COVERS"
         :key="cover.word"
-        class="absolute flex aspect-[3/4] w-[58%] flex-col justify-between rounded-[20px] border-3 border-dark p-6 shadow-brutal-6"
-        :class="cover.classes"
+        class="absolute flex aspect-[3/4] w-[58%] flex-col justify-between p-6 shadow-brutal-6"
+        :class="[BRUTAL_CARD, cover.classes]"
       >
         <span class="text-label-mono self-end">{{ cover.number }}</span>
         <span class="font-display text-3xl leading-[1.05] font-black uppercase">{{ cover.word }}</span>

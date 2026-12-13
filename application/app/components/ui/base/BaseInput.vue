@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Текстове поле (Figma: Form kit → Text Field). Стани: default, focus, error, disabled
 const {
-  modelValue,
   placeholder = '',
   type = 'text',
   id,
@@ -10,7 +9,6 @@ const {
   invalid = false,
   size = 'lg',
 } = defineProps<{
-  modelValue: string
   placeholder?: string
   type?: string
   id: string
@@ -20,13 +18,11 @@ const {
   size?: ControlSize
 }>()
 
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void
-}>()
+const model = defineModel<string>({ required: true })
 
+// Не v-model на <input>: з type="number" Vue сам перетворив би значення на число, а модель — завжди рядок
 function onInput(event: Event) {
-  const input = event.target as HTMLInputElement
-  emit('update:modelValue', input.value)
+  model.value = (event.target as HTMLInputElement).value
 }
 </script>
 
@@ -35,7 +31,7 @@ function onInput(event: Event) {
     :id="id"
     :required="required"
     :disabled="disabled"
-    :value="modelValue"
+    :value="model"
     :placeholder="placeholder"
     :type="type"
     :aria-invalid="invalid || undefined"
