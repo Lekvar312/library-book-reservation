@@ -21,8 +21,12 @@ export function getApiErrorField(error: unknown): string | undefined {
   return asApiError(error).data?.data?.field
 }
 
-/** Повідомлення для користувача: текст із сервера, інакше fallback. */
+/**
+ * Повідомлення для користувача: текст із сервера лише для очікуваних помилок (4xx, їх формує httpError),
+ * інакше fallback. Для 5xx і мережевих збоїв сервер може віддати технічні подробиці (SQL, стек) — їх не показуємо.
+ */
 export function getApiErrorMessage(error: unknown, fallback: string): string {
-  const { data, statusMessage } = asApiError(error)
-  return data?.message || statusMessage || fallback
+  const { data, statusCode } = asApiError(error)
+  const isExpectedError = statusCode !== undefined && statusCode >= 400 && statusCode < 500
+  return (isExpectedError && data?.message) || fallback
 }
